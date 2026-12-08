@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rls": "node scripts/rls-isolation-test.mjs"
+    "test:rls": "node scripts/rls-isolation-test.mjs",
+    "validate:content": "tsx scripts/validate-content.ts",
+    "import:content": "tsx scripts/import-content.ts",
+    "content:status": "node --conditions=react-server --import tsx scripts/content-status.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

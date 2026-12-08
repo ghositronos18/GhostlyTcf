@@ -132,18 +132,55 @@ export async function getPublicOverviewCounts(): Promise<{
     };
   }
 
-  const [testsRes, questionsRes, writingRes, speakingRes, productsRes] =
-    await Promise.all([
-      admin.from("tests").select("id, module"),
-      admin.from("questions").select("id, module, is_duplicate"),
-      admin.from("writing_prompts").select("id", { count: "exact", head: true }),
-      admin.from("speaking_prompts").select("id", { count: "exact", head: true }),
-      admin
-        .from("products")
-        .select("code, name, description, amount_minor, currency, product_type, quantity")
-        .eq("is_active", true)
-        .order("amount_minor", { ascending: true }),
-    ]);
+  // Only content from a published version may reach the application. Draft
+  // imports stay invisible until they are explicitly published.
+  const [versionsRes, productsRes] = await Promise.all([
+    admin.from("content_versions").select("version").eq("status", "published"),
+    admin
+      .from("products")
+      .select("code, name, description, amount_minor, currency, product_type, quantity")
+      .eq("is_active", true)
+      .order("amount_minor", { ascending: true }),
+  ]);
+
+  const publishedVersions = (versionsRes.data ?? []).map((row) => row.version);
+
+  if (versionsRes.error || publishedVersions.length === 0) {
+    const local = await readLocalCatalogSummaries();
+    return {
+      dataSource: "local_json_fallback",
+      contentVersion: local.contentVersion,
+      counts: local.counts,
+      products:
+        productsRes.data && productsRes.data.length > 0
+          ? productsRes.data.map((p) => ({
+              code: p.code,
+              name: p.name,
+              description: p.description,
+              amountMinor: p.amount_minor,
+              currency: "XAF" as const,
+              productType: p.product_type,
+              quantity: p.quantity,
+            }))
+          : FALLBACK_PRODUCTS,
+    };
+  }
+
+  const [testsRes, questionsRes, writingRes, speakingRes] = await Promise.all([
+    admin.from("tests").select("id, module").in("content_version", publishedVersions),
+    admin
+      .from("questions")
+      .select("id, module, is_duplicate")
+      .in("content_version", publishedVersions),
+    admin
+      .from("writing_prompts")
+      .select("id", { count: "exact", head: true })
+      .in("content_version", publishedVersions),
+    admin
+      .from("speaking_prompts")
+      .select("id", { count: "exact", head: true })
+      .in("content_version", publishedVersions),
+  ]);
 
   const tests = testsRes.data ?? [];
   const questions = questionsRes.data ?? [];
@@ -196,6 +233,74 @@ export async function getPublicOverviewCounts(): Promise<{
   };
 }
 
+export interface ModuleTestListing {
+  dataSource: "supabase" | "local_json_fallback";
+  contentVersion: string;
+  tests: PublicTestSummary[];
+}
+
+async function localModuleListing(
+  module: "listening" | "reading",
+): Promise<ModuleTestListing> {
+  const local = await readLocalCatalogSummaries();
+  return {
+    dataSource: "local_json_fallback",
+    contentVersion: local.contentVersion,
+    tests: local.featuredTests.filter((test) => test.module === module),
+  };
+}
+
+/**
+ * Published-only listing for a single practice module.
+ *
+ * Mirrors the dashboard overview: the database is the source of truth when
+ * configured, and the local `/data/*.json` catalog is used only when Supabase
+ * is unavailable. Only public summaries are returned — never question text or
+ * answer material.
+ */
+export async function getPublishedTestsForModule(
+  module: "listening" | "reading",
+): Promise<ModuleTestListing> {
+  if (shouldUseLocalDataFallback()) return localModuleListing(module);
+
+  const admin = createAdminSupabaseClient();
+  if (!admin) return localModuleListing(module);
+
+  const { data: versionRows, error: versionError } = await admin
+    .from("content_versions")
+    .select("version")
+    .eq("status", "published");
+
+  const publishedVersions = (versionRows ?? []).map((row) => row.version);
+  if (versionError || publishedVersions.length === 0) {
+    return localModuleListing(module);
+  }
+
+  const { data: testRows, error: testError } = await admin
+    .from("tests")
+    .select("id, module, title, test_number, question_count, is_guest_eligible")
+    .eq("module", module)
+    .in("content_version", publishedVersions)
+    .order("test_number", { ascending: true });
+
+  if (testError || !testRows || testRows.length === 0) {
+    return localModuleListing(module);
+  }
+
+  return {
+    dataSource: "supabase",
+    contentVersion: "supabase-live",
+    tests: testRows.map((test) => ({
+      id: test.id,
+      module: test.module,
+      title: test.title,
+      testNumber: test.test_number,
+      questionCount: test.question_count,
+      isGuestEligible: test.is_guest_eligible,
+    })),
+  };
+}
+
 export async function getDashboardOverviewData(params: {
   userId?: string | null;
   userEmail?: string | null;
@@ -228,20 +333,29 @@ export async function getDashboardOverviewData(params: {
   let bookmarkCount = 0;
 
   if (admin) {
-    const testsRes = await admin
-      .from("tests")
-      .select("id, module, title, test_number, question_count, is_guest_eligible")
-      .order("test_number", { ascending: true })
-      .limit(12);
+    const versionsRes = await admin
+      .from("content_versions")
+      .select("version")
+      .eq("status", "published");
+    const publishedVersions = (versionsRes.data ?? []).map((row) => row.version);
 
-    featuredTests = (testsRes.data ?? []).map((t) => ({
-      id: t.id,
-      module: t.module,
-      title: t.title,
-      testNumber: t.test_number,
-      questionCount: t.question_count,
-      isGuestEligible: t.is_guest_eligible,
-    }));
+    if (publishedVersions.length > 0) {
+      const testsRes = await admin
+        .from("tests")
+        .select("id, module, title, test_number, question_count, is_guest_eligible")
+        .in("content_version", publishedVersions)
+        .order("test_number", { ascending: true })
+        .limit(12);
+
+      featuredTests = (testsRes.data ?? []).map((t) => ({
+        id: t.id,
+        module: t.module,
+        title: t.title,
+        testNumber: t.test_number,
+        questionCount: t.question_count,
+        isGuestEligible: t.is_guest_eligible,
+      }));
+    }
 
     if (params.userId) {
       const [balanceRes, entitlementRes, attemptsRes, bookmarksRes] =

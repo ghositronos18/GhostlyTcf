@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 import {
   getDashboardOverviewData,
   getPublicOverviewCounts,
+  getPublishedTestsForModule,
   readLocalCatalogSummaries,
 } from "@/lib/content/loader";
 
@@ -36,6 +37,12 @@ describe("local /data/*.json fallback when NEXT_PUBLIC_SUPABASE_URL is placehold
     expect(serialized).not.toContain("transcriptFr");
     expect(serialized).not.toContain("explanationEn");
     expect(serialized).not.toContain("modelAnswerFr");
+
+    const listening = await getPublishedTestsForModule("listening");
+    expect(listening.dataSource).toBe("local_json_fallback");
+    expect(listening.tests.length).toBeGreaterThan(0);
+    expect(listening.tests.every((test) => test.module === "listening")).toBe(true);
+    expect(JSON.stringify(listening)).not.toContain("correctOptionId");
   });
 
   it("returns local catalog summaries directly", async () => {
