@@ -1,0 +1,298 @@
+import "server-only";
+
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { shouldUseLocalDataFallback } from "@/lib/env";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import {
+  PracticeCatalogFileSchema,
+  SpeakingCatalogFileSchema,
+  WritingCatalogFileSchema,
+  type DashboardOverviewData,
+  type PublicProductSummary,
+  type PublicTestSummary,
+} from "@/lib/content/schemas";
+
+const FALLBACK_PRODUCTS: PublicProductSummary[] = [
+  {
+    code: "unique_bank_unlock",
+    name: "Unique Questions — Permanent Unlock",
+    description:
+      "Permanent one-time unlock for the deduplicated, CEFR-filtered (A1–C2) Listening & Reading bank.",
+    amountMinor: 3000,
+    currency: "XAF",
+    productType: "entitlement",
+    quantity: null,
+  },
+  {
+    code: "ai_token_pack_5",
+    name: "AI Speaking Pack (5 Credits)",
+    description: "5 prepaid AI Speaking evaluations for Tâche 1, 2, or 3.",
+    amountMinor: 1000,
+    currency: "XAF",
+    productType: "ai_credits",
+    quantity: 5,
+  },
+  {
+    code: "ai_token_pack_15",
+    name: "AI Speaking Pack (15 Credits)",
+    description: "15 prepaid AI Speaking evaluations for Tâche 1, 2, or 3.",
+    amountMinor: 2500,
+    currency: "XAF",
+    productType: "ai_credits",
+    quantity: 15,
+  },
+];
+
+async function readJsonFile(filename: string): Promise<unknown> {
+  const filePath = path.join(process.cwd(), "data", filename);
+  const raw = await readFile(filePath, "utf-8");
+  return JSON.parse(raw) as unknown;
+}
+
+export async function readLocalCatalogSummaries() {
+  const [listeningRaw, readingRaw, writingRaw, speakingRaw] = await Promise.all([
+    readJsonFile("listening.json"),
+    readJsonFile("reading.json"),
+    readJsonFile("writing.json"),
+    readJsonFile("speaking.json"),
+  ]);
+
+  const listening = PracticeCatalogFileSchema.parse(listeningRaw);
+  const reading = PracticeCatalogFileSchema.parse(readingRaw);
+  const writing = WritingCatalogFileSchema.parse(writingRaw);
+  const speaking = SpeakingCatalogFileSchema.parse(speakingRaw);
+
+  const listeningQuestions = listening.tests.reduce(
+    (sum, t) => sum + t.questions.length,
+    0,
+  );
+  const readingQuestions = reading.tests.reduce(
+    (sum, t) => sum + t.questions.length,
+    0,
+  );
+
+  const uniqueQuestions = [...listening.tests, ...reading.tests].reduce(
+    (sum, t) => sum + t.questions.filter((q) => !q.isDuplicate).length,
+    0,
+  );
+
+  // Project strictly safe public summaries (strip all answer keys, transcripts, model answers)
+  const featuredTests: PublicTestSummary[] = [
+    ...listening.tests,
+    ...reading.tests,
+  ].map((t) => ({
+    id: t.id,
+    module: t.module,
+    title: t.title,
+    testNumber: t.testNumber,
+    questionCount: t.questions.length,
+    isGuestEligible: t.isGuestEligible,
+  }));
+
+  return {
+    contentVersion: listening.version,
+    counts: {
+      listeningTests: listening.tests.length,
+      listeningQuestions,
+      readingTests: reading.tests.length,
+      readingQuestions,
+      writingPrompts: writing.prompts.length,
+      speakingPrompts: speaking.prompts.length,
+      uniqueQuestions,
+    },
+    featuredTests,
+  };
+}
+
+export async function getPublicOverviewCounts(): Promise<{
+  dataSource: "supabase" | "local_json_fallback";
+  contentVersion: string;
+  counts: DashboardOverviewData["counts"];
+  products: PublicProductSummary[];
+}> {
+  if (shouldUseLocalDataFallback()) {
+    const local = await readLocalCatalogSummaries();
+    return {
+      dataSource: "local_json_fallback",
+      contentVersion: local.contentVersion,
+      counts: local.counts,
+      products: FALLBACK_PRODUCTS,
+    };
+  }
+
+  const admin = createAdminSupabaseClient();
+  if (!admin) {
+    const local = await readLocalCatalogSummaries();
+    return {
+      dataSource: "local_json_fallback",
+      contentVersion: local.contentVersion,
+      counts: local.counts,
+      products: FALLBACK_PRODUCTS,
+    };
+  }
+
+  const [testsRes, questionsRes, writingRes, speakingRes, productsRes] =
+    await Promise.all([
+      admin.from("tests").select("id, module"),
+      admin.from("questions").select("id, module, is_duplicate"),
+      admin.from("writing_prompts").select("id", { count: "exact", head: true }),
+      admin.from("speaking_prompts").select("id", { count: "exact", head: true }),
+      admin
+        .from("products")
+        .select("code, name, description, amount_minor, currency, product_type, quantity")
+        .eq("is_active", true)
+        .order("amount_minor", { ascending: true }),
+    ]);
+
+  const tests = testsRes.data ?? [];
+  const questions = questionsRes.data ?? [];
+
+  if (tests.length === 0) {
+    const local = await readLocalCatalogSummaries();
+    return {
+      dataSource: "local_json_fallback",
+      contentVersion: local.contentVersion,
+      counts: local.counts,
+      products:
+        productsRes.data && productsRes.data.length > 0
+          ? productsRes.data.map((p) => ({
+              code: p.code,
+              name: p.name,
+              description: p.description,
+              amountMinor: p.amount_minor,
+              currency: "XAF" as const,
+              productType: p.product_type,
+              quantity: p.quantity,
+            }))
+          : FALLBACK_PRODUCTS,
+    };
+  }
+
+  return {
+    dataSource: "supabase",
+    contentVersion: "supabase-live",
+    counts: {
+      listeningTests: tests.filter((t) => t.module === "listening").length,
+      listeningQuestions: questions.filter((q) => q.module === "listening").length,
+      readingTests: tests.filter((t) => t.module === "reading").length,
+      readingQuestions: questions.filter((q) => q.module === "reading").length,
+      writingPrompts: writingRes.count ?? 0,
+      speakingPrompts: speakingRes.count ?? 0,
+      uniqueQuestions: questions.filter((q) => !q.is_duplicate).length,
+    },
+    products:
+      productsRes.data && productsRes.data.length > 0
+        ? productsRes.data.map((p) => ({
+            code: p.code,
+            name: p.name,
+            description: p.description,
+            amountMinor: p.amount_minor,
+            currency: "XAF" as const,
+            productType: p.product_type,
+            quantity: p.quantity,
+          }))
+        : FALLBACK_PRODUCTS,
+  };
+}
+
+export async function getDashboardOverviewData(params: {
+  userId?: string | null;
+  userEmail?: string | null;
+}): Promise<DashboardOverviewData> {
+  if (shouldUseLocalDataFallback()) {
+    const local = await readLocalCatalogSummaries();
+    return {
+      dataSource: "local_json_fallback",
+      contentVersion: local.contentVersion,
+      counts: local.counts,
+      userSummary: {
+        email: params.userEmail ?? "local-preview@ghostlytcf.dev",
+        aiCreditBalance: 0,
+        hasUniqueUnlock: false,
+        completedAttempts: 0,
+        bookmarkCount: 0,
+      },
+      featuredTests: local.featuredTests,
+      products: FALLBACK_PRODUCTS,
+    };
+  }
+
+  const admin = createAdminSupabaseClient();
+  const overview = await getPublicOverviewCounts();
+
+  let featuredTests: PublicTestSummary[] = [];
+  let aiCreditBalance = 0;
+  let hasUniqueUnlock = false;
+  let completedAttempts = 0;
+  let bookmarkCount = 0;
+
+  if (admin) {
+    const testsRes = await admin
+      .from("tests")
+      .select("id, module, title, test_number, question_count, is_guest_eligible")
+      .order("test_number", { ascending: true })
+      .limit(12);
+
+    featuredTests = (testsRes.data ?? []).map((t) => ({
+      id: t.id,
+      module: t.module,
+      title: t.title,
+      testNumber: t.test_number,
+      questionCount: t.question_count,
+      isGuestEligible: t.is_guest_eligible,
+    }));
+
+    if (params.userId) {
+      const [balanceRes, entitlementRes, attemptsRes, bookmarksRes] =
+        await Promise.all([
+          admin
+            .from("ai_credit_balances")
+            .select("balance")
+            .eq("user_id", params.userId)
+            .maybeSingle(),
+          admin
+            .from("entitlements")
+            .select("id")
+            .eq("user_id", params.userId)
+            .eq("entitlement_code", "unique_bank_unlock")
+            .is("revoked_at", null)
+            .maybeSingle(),
+          admin
+            .from("test_attempts")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", params.userId)
+            .eq("status", "completed"),
+          admin
+            .from("bookmarks")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", params.userId),
+        ]);
+
+      aiCreditBalance = balanceRes.data?.balance ?? 0;
+      hasUniqueUnlock = Boolean(entitlementRes.data);
+      completedAttempts = attemptsRes.count ?? 0;
+      bookmarkCount = bookmarksRes.count ?? 0;
+    }
+  }
+
+  if (featuredTests.length === 0) {
+    const local = await readLocalCatalogSummaries();
+    featuredTests = local.featuredTests;
+  }
+
+  return {
+    dataSource: overview.dataSource,
+    contentVersion: overview.contentVersion,
+    counts: overview.counts,
+    userSummary: {
+      email: params.userEmail ?? null,
+      aiCreditBalance,
+      hasUniqueUnlock,
+      completedAttempts,
+      bookmarkCount,
+    },
+    featuredTests,
+    products: overview.products,
+  };
+}

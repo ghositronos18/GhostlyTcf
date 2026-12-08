@@ -1,0 +1,73 @@
+{
+  "version": "2026.12.07-starter",
+  "examFamily": "tcf_canada",
+  "sourceLicense": "GhostlyTCF Original Sample Content",
+  "prompts": [
+    {
+      "id": "wr-t1-sample-01",
+      "tache": 1,
+      "category": "Vie quotidienne / Logement",
+      "titleFr": "Annoncer votre déménagement à un ami",
+      "instructionsFr": "Vous venez d'emménager dans un nouvel appartement à Montréal. Écrivez un message à un(e) ami(e) pour lui décrire votre nouveau logement, expliquer pourquoi vous l'avez choisi et l'inviter à venir le visiter.",
+      "instructionsEn": "Write an informal message to a friend describing your new apartment in Montreal, why you chose it, and inviting them to visit.",
+      "minWords": 60,
+      "maxWords": 120,
+      "guidanceEn": "Use an informal greeting and closing ('Salut...', 'À bientôt !'). Stay concise and respect the 60–120 word window.",
+      "usefulPhrases": [
+        "Je viens tout juste d'emménager dans...",
+        "Ce qui m'a surtout plu, c'est...",
+        "Ça te dirait de passer ce week-end ?"
+      ],
+      "vocabulary": [
+        { "term": "emménager", "meaning": "to move in" },
+        { "term": "lumineux / spacieux", "meaning": "bright / spacious" }
+      ],
+      "modelAnswerFr": "Salut Camille,\n\nBonne nouvelle : je viens tout juste d'emménager dans mon nouvel appartement près du métro Rosemont ! Il est très lumineux, avec un petit balcon et une cuisine ouverte vraiment pratique. J'ai choisi ce quartier parce qu'il est calme tout en restant à quinze minutes de mon travail et proche des commerces.\n\nSi tu es libre samedi après-midi, ça te dirait de passer prendre un café pour voir l'appartement ? Dis-moi ce qui t'arrange.\n\nÀ très vite,\nAlex",
+      "isGuestPreview": true
+    },
+    {
+      "id": "wr-t2-sample-01",
+      "tache": 2,
+      "category": "Loisirs / Culture",
+      "titleFr": "Raconter un festival culturel sur un blog",
+      "instructionsFr": "Vous avez assisté récemment à un festival culturel ou gastronomique dans votre ville. Rédigez un article pour votre blog afin de raconter cette expérience et donner votre avis aux lecteurs.",
+      "instructionsEn": "Write a blog post recounting a recent cultural or food festival you attended and share your opinion with readers.",
+      "minWords": 120,
+      "maxWords": 150,
+      "guidanceEn": "Combine past narrative tenses (passé composé / imparfait) with personal evaluation and a recommendation.",
+      "usefulPhrases": [
+        "Le week-end dernier, j'ai eu l'occasion de découvrir...",
+        "L'ambiance était à la fois chaleureuse et conviviale.",
+        "Je recommande vivement cet événement à tous ceux qui..."
+      ],
+      "vocabulary": [
+        { "term": "convivial(e)", "meaning": "friendly / welcoming" },
+        { "term": "valoir le détour", "meaning": "to be worth the trip" }
+      ],
+      "modelAnswerFr": "Samedi dernier, j'ai assisté au festival des cultures du monde organisé dans le parc central. Dès mon arrivée, j'ai été frappé par l'ambiance chaleureuse : la musique entraînante et les stands de cuisine traditionnelle attiraient un public très varié.\n\nJ'ai particulièrement apprécié les ateliers de danse ouverts à tous ainsi que les échanges avec les artisans locaux. Même si l'attente devant certains stands de restauration était un peu longue en fin de journée, l'organisation restait globalement efficace.\n\nC'est une sortie idéale en famille ou entre amis. Si l'événement revient l'année prochaine, il vaut vraiment le détour !",
+      "isGuestPreview": true
+    },
+    {
+      "id": "wr-t3-sample-01",
+      "tache": 3,
+      "category": "Société / Environnement",
+      "titleFr": "La gratuité des transports en commun",
+      "instructionsFr": "À partir de deux points de vue sur la gratuité des transports publics en ville, rédigez un texte structuré résumant les deux positions puis donnant votre avis argumenté.",
+      "instructionsEn": "Summarize two viewpoints on making public transit free, then present your own reasoned opinion.",
+      "minWords": 120,
+      "maxWords": 180,
+      "guidanceEn": "Structure in two clear parts: (1) objective synthesis of both documents without copying verbatim; (2) personal stance supported by two concrete arguments.",
+      "usefulPhrases": [
+        "Les deux documents abordent la question de...",
+        "Tandis que le premier auteur met en avant..., le second souligne...",
+        "Pour ma part, j'estime que..."
+      ],
+      "vocabulary": [
+        { "term": "le financement", "meaning": "funding / financing" },
+        { "term": "désengorger", "meaning": "to relieve congestion" }
+      ],
+      "modelAnswerFr": "Les deux points de vue analysent les effets de la gratuité des transports publics urbains. D'un côté, certains estiment que cette mesure réduit l'usage de la voiture individuelle et soutient le pouvoir d'achat des ménages modestes. De l'autre, des observateurs rappellent que l'entretien du réseau exige des investissements importants, difficiles à financer sans recettes tarifaires.\n\nPour ma part, je pense qu'une gratuité ciblée — destinée aux jeunes, aux étudiants et aux personnes à faibles revenus — constitue un meilleur équilibre. Elle améliore l'accessibilité sociale tout en préservant des ressources financières nécessaires pour moderniser les lignes et augmenter la fréquence des bus.",
+      "isGuestPreview": true
+    }
+  ]
+}

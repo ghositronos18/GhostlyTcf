@@ -1,0 +1,78 @@
+{
+  "version": "2026.12.07-starter",
+  "examFamily": "tcf_canada",
+  "sourceLicense": "GhostlyTCF Original Sample Content",
+  "tests": [
+    {
+      "id": "tcf-listening-sample-01",
+      "module": "listening",
+      "title": "TCF Canada — Compréhension Orale (Aperçu 01)",
+      "testNumber": 1,
+      "isGuestEligible": true,
+      "questions": [
+        {
+          "id": "q-list-01-01",
+          "questionNumber": 1,
+          "cefrLevel": "A2",
+          "isDuplicate": false,
+          "canonicalQuestionId": null,
+          "duplicateFrequency": 1,
+          "previewRank": 1,
+          "audioObjectKey": null,
+          "promptText": "Où la cliente souhaite-t-elle déposer son colis ?",
+          "options": [
+            { "id": "A", "text": "À la réception de l'hôtel" },
+            { "id": "B", "text": "Au point relais du quartier" },
+            { "id": "C", "text": "Dans la boîte aux lettres du bureau" },
+            { "id": "D", "text": "Directement à l'aéroport" }
+          ],
+          "correctOptionId": "B",
+          "transcriptFr": "Bonjour monsieur, je voudrais envoyer ce paquet, mais je ne serai pas chez moi demain. Est-ce possible de le laisser au point relais du quartier ?",
+          "translationEn": "Hello sir, I would like to send this package, but I won't be home tomorrow. Is it possible to leave it at the neighborhood pick-up point?",
+          "keySentence": "Est-ce possible de le laisser au point relais du quartier ?",
+          "explanationEn": "The speaker explicitly asks whether the package can be dropped off at the neighborhood pick-up point (point relais du quartier).",
+          "distractorExplanations": {
+            "A": "No hotel reception is mentioned in the audio.",
+            "C": "She mentions not being home, not an office mailbox.",
+            "D": "An airport is never referenced."
+          },
+          "vocabulary": [
+            { "term": "un colis / un paquet", "meaning": "a parcel / package" },
+            { "term": "un point relais", "meaning": "a parcel pick-up / drop-off shop" }
+          ]
+        },
+        {
+          "id": "q-list-01-02",
+          "questionNumber": 2,
+          "cefrLevel": "B1",
+          "isDuplicate": false,
+          "canonicalQuestionId": null,
+          "duplicateFrequency": 2,
+          "previewRank": 1,
+          "audioObjectKey": null,
+          "promptText": "Pourquoi la réunion de vendredi matin est-elle reportée ?",
+          "options": [
+            { "id": "A", "text": "La salle de conférence est en travaux" },
+            { "id": "B", "text": "Le directeur doit prendre un train tôt" },
+            { "id": "C", "text": "Plusieurs collègues participent à une formation" },
+            { "id": "D", "text": "Le rapport financier n'est pas encore prêt" }
+          ],
+          "correctOptionId": "C",
+          "transcriptFr": "Attention s'il vous plaît : la réunion prévue vendredi à neuf heures est déplacée à lundi matin, car la moitié de l'équipe suit une formation obligatoire sur le nouveau logiciel.",
+          "translationEn": "Attention please: the meeting scheduled for Friday at 9 a.m. is moved to Monday morning because half the team is attending a mandatory training session on the new software.",
+          "keySentence": "la moitié de l'équipe suit une formation obligatoire sur le nouveau logiciel.",
+          "explanationEn": "The announcement explains that half of the team is in mandatory software training, matching option C.",
+          "distractorExplanations": {
+            "A": "No renovation or conference room issue is mentioned.",
+            "B": "Travel by train is not mentioned.",
+            "D": "Financial reports are not discussed."
+          },
+          "vocabulary": [
+            { "term": "reporter / déplacer", "meaning": "to postpone / reschedule" },
+            { "term": "suivre une formation", "meaning": "to attend a training course" }
+          ]
+        }
+      ]
+    }
+  ]
+}

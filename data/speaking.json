@@ -1,0 +1,40 @@
+{
+  "version": "2026.12.07-starter",
+  "examFamily": "tcf_canada",
+  "sourceLicense": "GhostlyTCF Original Sample Content",
+  "prompts": [
+    {
+      "id": "sp-t1-sample-01",
+      "tache": 1,
+      "category": "Présentation personnelle",
+      "titleFr": "Parcours professionnel et projet au Canada",
+      "instructionsFr": "Présentez-vous brièvement : parlez de votre ville actuelle, de votre formation ou métier, de vos loisirs et des raisons pour lesquelles vous préparez le TCF Canada.",
+      "instructionsEn": "Introduce yourself briefly: your city, background or job, hobbies, and why you are preparing for TCF Canada.",
+      "prepSeconds": 0,
+      "speakSeconds": 120,
+      "rubricNotes": "Assess natural introduction, past/present/future tense control, clarity, and ability to sustain 2 minutes."
+    },
+    {
+      "id": "sp-t2-sample-01",
+      "tache": 2,
+      "category": "Vie pratique / Services",
+      "titleFr": "S'inscrire dans un club sportif",
+      "instructionsFr": "Vous venez d'arriver dans une nouvelle ville et souhaitez vous inscrire dans un club sportif. Posez des questions à l'employé(e) (joué par l'examinateur) sur les horaires, les tarifs, l'équipement requis et les séances d'essai.",
+      "instructionsEn": "You want to join a sports club in a new city. Ask questions about schedules, fees, required equipment, and trial sessions.",
+      "prepSeconds": 120,
+      "speakSeconds": 210,
+      "rubricNotes": "Assess polite question formation (est-ce que / inversion), relevant follow-up questions, and practical vocabulary."
+    },
+    {
+      "id": "sp-t3-sample-01",
+      "tache": 3,
+      "category": "Travail / Société",
+      "titleFr": "La semaine de travail de quatre jours",
+      "instructionsFr": "Pensez-vous que l'adoption de la semaine de quatre jours améliore réellement la qualité de vie et l'efficacité des entreprises ? Exprimez et argumentez votre point de vue.",
+      "instructionsEn": "Do you think adopting a four-day workweek truly improves quality of life and company effectiveness? Argue your viewpoint.",
+      "prepSeconds": 0,
+      "speakSeconds": 270,
+      "rubricNotes": "Assess structured argumentation (connectors, nuanced pros/cons, concrete examples, B2-C1 lexical precision)."
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "version": "2026.12.07-starter",
+  "examFamily": "tcf_canada",
+  "sourceLicense": "GhostlyTCF Original Sample Content",
+  "tests": [
+    {
+      "id": "tcf-reading-sample-01",
+      "module": "reading",
+      "title": "TCF Canada — Compréhension Écrite (Aperçu 01)",
+      "testNumber": 1,
+      "isGuestEligible": true,
+      "questions": [
+        {
+          "id": "q-read-01-01",
+          "questionNumber": 1,
+          "cefrLevel": "B1",
+          "isDuplicate": false,
+          "canonicalQuestionId": null,
+          "duplicateFrequency": 1,
+          "previewRank": 1,
+          "passageText": "Avis aux usagers du réseau municipal de bibliothèques : à compter du 15 janvier, les horaires d'ouverture du samedi seront prolongés jusqu'à 19 heures afin de permettre aux étudiants et aux travailleurs de profiter des espaces de travail calme en fin d'après-midi. Les prêts de documents numériques restent accessibles en continu sur le portail en ligne.",
+          "promptText": "Quel changement entrera en vigueur le 15 janvier ?",
+          "options": [
+            { "id": "A", "text": "Les bibliothèques fermeront plus tard le samedi" },
+            { "id": "B", "text": "Les emprunts numériques seront suspendus le week-end" },
+            { "id": "C", "text": "L'inscription deviendra payante pour les étudiants" },
+            { "id": "D", "text": "Les salles calmes seront réservées uniquement le matin" }
+          ],
+          "correctOptionId": "A",
+          "explanationEn": "The notice states Saturday opening hours will be extended until 7 p.m. ('prolongés jusqu'à 19 heures') starting January 15.",
+          "distractorExplanations": {
+            "B": "Digital loans remain available continuously ('accessibles en continu').",
+            "C": "No fee changes are mentioned.",
+            "D": "Quiet workspaces are explicitly intended for late afternoon use."
+          },
+          "vocabulary": [
+            { "term": "à compter de", "meaning": "starting from / effective as of" },
+            { "term": "les usagers", "meaning": "users / patrons of a public service" }
+          ]
+        },
+        {
+          "id": "q-read-01-02",
+          "questionNumber": 2,
+          "cefrLevel": "B2",
+          "isDuplicate": false,
+          "canonicalQuestionId": null,
+          "duplicateFrequency": 1,
+          "previewRank": 2,
+          "passageText": "Contrairement à une idée reçue, le télétravail permanent ne réduit pas automatiquement la fatigue professionnelle. Plusieurs enquêtes récentes soulignent que l'absence de frontière nette entre vie privée et activité salariée pousse de nombreux employés à consulter leurs courriels tard le soir, ce qui nuit à la récupération mentale.",
+          "promptText": "Selon ce texte, quel risque présente le télétravail permanent ?",
+          "options": [
+            { "id": "A", "text": "Une baisse générale de la productivité des équipes" },
+            { "id": "B", "text": "Un brouillage entre temps personnel et temps de travail" },
+            { "id": "C", "text": "Une suppression des congés payés annuels" },
+            { "id": "D", "text": "Une difficulté à installer des logiciels professionnels" }
+          ],
+          "correctOptionId": "B",
+          "explanationEn": "The passage notes 'l'absence de frontière nette entre vie privée et activité salariée' (blurring between private life and work), causing people to check emails late at night.",
+          "distractorExplanations": {
+            "A": "Productivity decline is not claimed.",
+            "C": "Paid leave is never mentioned.",
+            "D": "Technical software setup is not discussed."
+          },
+          "vocabulary": [
+            { "term": "une idée reçue", "meaning": "a common misconception" },
+            { "term": "nuire à", "meaning": "to harm / negatively affect" }
+          ]
+        }
+      ]
+    }
+  ]
+}
