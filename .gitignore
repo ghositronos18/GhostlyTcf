@@ -33,3 +33,6 @@ next-env.d.ts
 # Cloudflare / OpenNext
 /.open-next
 /.wrangler
+
+# Locally installed agent skills (keep on disk, not in the project repo)
+/.agents/
