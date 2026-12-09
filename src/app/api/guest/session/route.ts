@@ -3,12 +3,23 @@ import { NextResponse } from "next/server";
 import { isSameOrigin, jsonError, jsonOk } from "@/lib/api/http";
 import { requireAdminClient } from "@/lib/api/guards";
 import { createGuestToken, guestTokenHash, hmacIdentifier, signGuestCookieToken, GUEST_COOKIE_NAME, getGuestSecret } from "@/lib/guest/cookie";
+import { getSupabaseServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return jsonError(403, "cross_origin_request", "Cross-origin requests are not allowed.");
-  if (!getGuestSecret()) return jsonError(503, "service_unavailable", "Guest trial is not configured.");
+
+  const missing: string[] = [];
+  if (!getGuestSecret()) missing.push("GUEST_TOKEN_SECRET");
+  if (!isSupabaseConfigured()) missing.push("NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  if (!getSupabaseServiceRoleKey()) missing.push("SUPABASE_SERVICE_ROLE_KEY (or legacy SUPABASE_SECRET_KEY)");
+  if (missing.length > 0) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[guest/session] guest_config_missing:", missing.join(", "));
+    }
+    return jsonError(503, "guest_config_missing", "Guest trial is not configured.");
+  }
 
   const admin = requireAdminClient();
   if ("response" in admin) return admin.response;
@@ -33,7 +44,12 @@ export async function POST(request: Request) {
     p_token_hash: hash,
     p_ip_hash: ipHash,
   });
-  if (error) return jsonError(503, "storage_error", "Guest trial is temporarily unavailable.");
+  if (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[guest/session] guest RPC failed:", error.code ?? "unknown", "RPC=create_guest_session");
+    }
+    return jsonError(503, "storage_error", "Guest trial is temporarily unavailable.");
+  }
 
   const result = data as Record<string, unknown>;
   if (result.status === "rate_limited") return jsonError(429, "guest_session_rate_limited", "Too many guest sessions created from this network. Try again later.");

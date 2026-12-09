@@ -28,8 +28,17 @@ export function isSupabaseConfigured(): boolean {
   return isValidSupabaseUrl(url) && !isPlaceholderValue(key);
 }
 
+export function getSupabaseServiceRoleKey(): string | null {
+  const primary = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!isPlaceholderValue(primary)) return primary!;
+
+  // Backward-compatible alias used by earlier GhostlyTCF setup docs.
+  const legacy = process.env.SUPABASE_SECRET_KEY?.trim();
+  return isPlaceholderValue(legacy) ? null : legacy!;
+}
+
 export function isSupabaseAdminConfigured(): boolean {
-  return isSupabaseConfigured() && !isPlaceholderValue(process.env.SUPABASE_SECRET_KEY);
+  return isSupabaseConfigured() && getSupabaseServiceRoleKey() !== null;
 }
 
 export function shouldUseLocalDataFallback(): boolean {
