@@ -1,12 +1,12 @@
 "use client";
 
-import type { PracticeAttemptError } from "./usePracticeAttempt";
-
 export function ErrorBanner({
-  error,
+  message,
+  details,
   onDismiss,
 }: {
-  error: PracticeAttemptError;
+  message: string;
+  details?: string[];
   onDismiss: () => void;
 }) {
   return (
@@ -15,10 +15,8 @@ export function ErrorBanner({
       className="flex flex-col gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300 sm:flex-row sm:items-center sm:justify-between"
     >
       <span>
-        {error.message}
-        {error.questionNumbers && error.questionNumbers.length > 0
-          ? ` Unanswered: ${error.questionNumbers.join(", ")}.`
-          : ""}
+        {message}
+        {details && details.length > 0 ? ` ${details.join(" ")}` : ""}
       </span>
       <button
         type="button"

@@ -245,7 +245,17 @@ export function ReadingRunner({ testId, initialAttemptId }: ReadingRunnerProps) 
         </div>
       ) : null}
 
-      {error ? <ErrorBanner error={error} onDismiss={dismissError} /> : null}
+      {error ? (
+        <ErrorBanner
+          message={error.message}
+          details={
+            error.questionNumbers && error.questionNumbers.length > 0
+              ? [`Unanswered: ${error.questionNumbers.join(", ")}.`]
+              : undefined
+          }
+          onDismiss={dismissError}
+        />
+      ) : null}
 
       {passageGroup ? (
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">

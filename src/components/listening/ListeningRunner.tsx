@@ -134,7 +134,17 @@ export function ListeningRunner({
         </div>
       ) : null}
 
-      {error ? <ErrorBanner error={error} onDismiss={dismissError} /> : null}
+      {error ? (
+        <ErrorBanner
+          message={error.message}
+          details={
+            error.questionNumbers && error.questionNumbers.length > 0
+              ? [`Unanswered: ${error.questionNumbers.join(", ")}.`]
+              : undefined
+          }
+          onDismiss={dismissError}
+        />
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
