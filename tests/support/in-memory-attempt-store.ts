@@ -183,6 +183,24 @@ export function createInMemoryAttemptStore(
       attempt.updatedAt = new Date().toISOString();
       return cloneAttempt(attempt);
     },
+
+    async listAttempts(userId, options) {
+      const limit = Math.min(Math.max(1, Math.trunc(options.limit)), 100);
+      const offset = Math.max(0, Math.trunc(options.offset));
+
+      const rows = [...attempts.values()]
+        .filter((attempt) => attempt.userId === userId)
+        .sort(
+          (left, right) =>
+            right.updatedAt.localeCompare(left.updatedAt) ||
+            left.id.localeCompare(right.id),
+        );
+
+      return {
+        attempts: rows.slice(offset, offset + limit).map(cloneAttempt),
+        total: rows.length,
+      };
+    },
   };
 
   return store;

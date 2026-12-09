@@ -11,6 +11,7 @@ import {
   LogOut,
   Mic,
   PenLine,
+  TrendingUp,
   UserCircle2,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/listening", label: "Listening", icon: Headphones },
   { href: "/dashboard/reading", label: "Reading", icon: BookOpenText },
   { href: "/dashboard/writing", label: "Writing", icon: PenLine },
+  { href: "/dashboard/progress", label: "Progress", icon: TrendingUp },
   { href: "/dashboard/unique", label: "Unique Qs", icon: Layers },
   { href: "/dashboard/speaking", label: "AI Speaking", icon: Mic },
   { href: "/dashboard/account", label: "Account", icon: UserCircle2 },

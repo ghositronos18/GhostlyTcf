@@ -8,16 +8,25 @@ import {
   PenLine,
 } from "lucide-react";
 import { getDashboardOverviewData } from "@/lib/content/loader";
+import { getProgressSummary } from "@/lib/progress/loader";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { AttemptList, AttemptsEmptyState } from "@/components/progress/AttemptList";
+import {
+  ModuleProgressCard,
+  WritingProgressCard,
+} from "@/components/progress/ProgressCards";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardOverviewPage() {
   const { user } = await getAuthenticatedUser();
-  const data = await getDashboardOverviewData({
-    userId: user?.id ?? null,
-    userEmail: user?.email ?? null,
-  });
+  const [data, progress] = await Promise.all([
+    getDashboardOverviewData({
+      userId: user?.id ?? null,
+      userEmail: user?.email ?? null,
+    }),
+    getProgressSummary(user?.id ?? null),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -96,6 +105,58 @@ export default async function DashboardOverviewPage() {
           description="Timed microphone simulator with structured AI feedback on fluency, grammar, and vocabulary."
         />
       </div>
+
+      {/* Per-module progress */}
+      <section aria-labelledby="progress-heading" className="space-y-4">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 id="progress-heading" className="text-base font-semibold">
+              Your progress
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Scores are stored when you complete a test. CEFR bands are
+              advisory.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/progress"
+            className="shrink-0 text-xs font-semibold text-sky-400 hover:underline"
+          >
+            All attempts
+          </Link>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <ModuleProgressCard progress={progress.modules.listening} />
+          <ModuleProgressCard progress={progress.modules.reading} />
+          <WritingProgressCard progress={progress.modules.writing} />
+        </div>
+      </section>
+
+      {/* Recent practice */}
+      <section aria-labelledby="recent-heading" className="space-y-3">
+        <div className="flex items-end justify-between gap-4">
+          <h2 id="recent-heading" className="text-base font-semibold">
+            Recent practice
+          </h2>
+          <Link
+            href="/dashboard/progress"
+            className="shrink-0 text-xs font-semibold text-sky-400 hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-1">
+          {progress.recentAttempts.length > 0 ? (
+            <AttemptList attempts={progress.recentAttempts} />
+          ) : (
+            <div className="py-4">
+              <AttemptsEmptyState
+                unavailable={progress.dataSource === "unavailable"}
+              />
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Sample Catalog Preview */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">

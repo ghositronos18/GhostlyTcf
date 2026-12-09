@@ -282,5 +282,25 @@ export function createSupabaseAttemptStore(
       if (error) throw storageError();
       return data ? mapAttemptRow(data as Record<string, unknown>) : null;
     },
+
+    async listAttempts(userId, options) {
+      const limit = Math.min(Math.max(1, Math.trunc(options.limit)), 100);
+      const offset = Math.max(0, Math.trunc(options.offset));
+
+      const { data, error, count } = await admin
+        .from("test_attempts")
+        .select(ATTEMPT_COLUMNS, { count: "exact" })
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + limit - 1);
+
+      if (error) throw storageError();
+
+      return {
+        attempts: ((data ?? []) as Record<string, unknown>[]).map(mapAttemptRow),
+        total: count ?? 0,
+      };
+    },
   };
 }

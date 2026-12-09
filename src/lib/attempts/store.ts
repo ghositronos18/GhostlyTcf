@@ -85,6 +85,16 @@ export interface CompletionPatch {
   completedAt: string;
 }
 
+export interface AttemptListOptions {
+  limit: number;
+  offset: number;
+}
+
+export interface AttemptListPage {
+  attempts: AttemptRecord[];
+  total: number;
+}
+
 export interface AttemptStore {
   findPublishedTest(testId: string): Promise<AttemptTestRecord | null>;
   findOpenAttempt(
@@ -109,4 +119,12 @@ export interface AttemptStore {
     userId: string;
     patch: CompletionPatch;
   }): Promise<AttemptRecord | null>;
+  /**
+   * Newest-first attempt page for one user, including in-progress rows (they
+   * are resumable). `total` is the full row count for the user, not the page.
+   */
+  listAttempts(
+    userId: string,
+    options: AttemptListOptions,
+  ): Promise<AttemptListPage>;
 }
