@@ -96,6 +96,26 @@ async function getSession(admin: SupabaseClient, hash: string) {
 }
 
 export async function startGuestPractice(admin: SupabaseClient, hash: string, test: AttemptTestRecord) {
+  const existingStatus = await admin.rpc("guest_session_status", { p_token_hash: hash });
+  if (existingStatus.error) throw new Error("storage_error");
+  const existingResult = existingStatus.data as Record<string, unknown>;
+  const existingAttempt = existingResult.guest_attempt as Record<string, unknown> | null;
+
+  if (existingResult.status === "active" && existingAttempt?.testId === test.id) {
+    if (existingAttempt.status === "completed") throw new Error("trial_limit_reached");
+    if (existingAttempt.status === "in_progress") {
+      const session: GuestPracticeSession = {
+        id: String(existingResult.session_id ?? existingAttempt.id ?? hash.slice(0, 36)),
+        module: test.module as "listening" | "reading",
+        testId: test.id,
+        contentVersion: test.contentVersion,
+        status: "in_progress",
+        answers: (existingAttempt.answers as GuestPracticeSession["answers"] | undefined) ?? {},
+      };
+      return guestView(test, session, true);
+    }
+  }
+
   const key = `guest:${hash}:${test.id}`;
   const { data, error } = await admin.rpc("consume_guest_listening_reading", {
     p_token_hash: hash,
@@ -111,17 +131,19 @@ export async function startGuestPractice(admin: SupabaseClient, hash: string, te
   if (result.status === "missing") throw new Error("missing_guest_session");
 
   const status = await admin.rpc("guest_session_status", { p_token_hash: hash });
+  if (status.error) throw new Error("storage_error");
   const statusResult = status.data as Record<string, unknown>;
-  const attempt = statusResult.guest_attempt as Record<string, unknown>;
+  const attempt = statusResult.guest_attempt as Record<string, unknown> | null;
+  if (!attempt?.testId) throw new Error("missing_guest_session");
   const session: GuestPracticeSession = {
-    id: String(statusResult.session_id ?? (attempt as Record<string, unknown>).id ?? hash.slice(0, 36)),
+    id: String(statusResult.session_id ?? attempt.id ?? hash.slice(0, 36)),
     module: test.module as "listening" | "reading",
     testId: test.id,
     contentVersion: test.contentVersion,
-    status: "in_progress",
-    answers: {},
+    status: attempt.status === "completed" ? "completed" : "in_progress",
+    answers: (attempt.answers as GuestPracticeSession["answers"] | undefined) ?? {},
   };
-  return guestView(test, session, false);
+  return guestView(test, session, result.status === "resumed");
 }
 
 export async function getGuestPractice(admin: SupabaseClient, hash: string, test: AttemptTestRecord) {

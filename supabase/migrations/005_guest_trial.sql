@@ -137,6 +137,18 @@ begin
     return jsonb_build_object('status','trial_limit_reached');
   end if;
 
+  if v.consumed_module is not null
+     and v.consumed_test_id = p_test_id
+     and coalesce(v.guest_attempt->>'status','') = 'in_progress' then
+    return jsonb_build_object('status','resumed','session_id',v.id);
+  end if;
+
+  if v.consumed_module is not null
+     and v.consumed_test_id = p_test_id
+     and coalesce(v.guest_attempt->>'status','') = 'completed' then
+    return jsonb_build_object('status','trial_limit_reached');
+  end if;
+
   update public.guest_sessions
   set consumed_module=p_module,
       consumed_test_id=p_test_id,

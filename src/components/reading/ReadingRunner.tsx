@@ -112,6 +112,8 @@ export function ReadingRunner({ testId, initialAttemptId }: ReadingRunnerProps) 
 
   if (view.attempt.status === "completed") {
     return (
+      <>
+      <GuestGateModal open={gateOpen} onClose={closeGate} />
       <div className="space-y-5">
         <RunnerHeader
           view={view}
@@ -128,6 +130,7 @@ export function ReadingRunner({ testId, initialAttemptId }: ReadingRunnerProps) 
           headingRef={completionHeadingRef}
         />
       </div>
+      </>
     );
   }
 

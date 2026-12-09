@@ -18,12 +18,12 @@ export function GuestGateModal({ open, onClose }: { open: boolean; onClose: () =
           Create a Free Account to Continue &amp; Save Your Progress.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/signin?next=/dashboard/progress" className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">
+          <Link href="/signin?mode=signup&next=/dashboard/progress" className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">
             Create Free Account
           </Link>
-          <button type="button" onClick={onClose} className="rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium">
-            Stay in trial
-          </button>
+          <Link href="/signin?mode=signin&next=/dashboard/progress" className="rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium">
+            Sign In
+          </Link>
         </div>
       </div>
     </div>

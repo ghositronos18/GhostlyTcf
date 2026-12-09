@@ -113,6 +113,8 @@ export function ListeningRunner({
 
   if (view.attempt.status === "completed") {
     return (
+      <>
+      <GuestGateModal open={gateOpen} onClose={closeGate} />
       <div className="space-y-5">
         <RunnerHeader view={view} backHref="/dashboard/listening" backLabel="Listening" />
         <CompletionSummary
@@ -123,6 +125,7 @@ export function ListeningRunner({
           headingRef={completionHeadingRef}
         />
       </div>
+      </>
     );
   }
 

@@ -10,20 +10,34 @@ interface SignInFormProps {
   supabaseConfigured: boolean;
   initialError?: string | null;
   nextPath?: string;
+  initialMode?: "signin" | "signup";
 }
 
 export function SignInForm({
   supabaseConfigured,
   initialError = null,
   nextPath = "/dashboard",
+  initialMode = "signin",
 }: SignInFormProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const mergeGuestProgress = async () => {
+    try {
+      await fetch("/api/guest/merge", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+      });
+    } catch {
+      // Authentication may succeed before merge; progress merge remains retryable.
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -70,6 +84,7 @@ export function SignInForm({
           setError(signInError.message);
           return;
         }
+        await mergeGuestProgress();
         router.push(nextPath);
         router.refresh();
       } else if (mode === "signup") {
@@ -84,6 +99,7 @@ export function SignInForm({
           return;
         }
         if (data.session) {
+          await mergeGuestProgress();
           router.push(nextPath);
           router.refresh();
         } else {

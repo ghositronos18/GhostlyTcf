@@ -7,10 +7,11 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; next?: string; mode?: string }>;
 }) {
   const params = await searchParams;
   const supabaseConfigured = isSupabaseConfigured();
+  const initialMode = params.mode === "signup" ? "signup" : "signin";
   const nextPath =
     params.next && params.next.startsWith("/") && !params.next.startsWith("//")
       ? params.next
@@ -24,6 +25,7 @@ export default async function SignInPage({
           supabaseConfigured={supabaseConfigured}
           initialError={params.error ?? null}
           nextPath={nextPath}
+          initialMode={initialMode}
         />
       </main>
     </div>
