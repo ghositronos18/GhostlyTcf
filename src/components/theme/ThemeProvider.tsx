@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 type Theme = "dark" | "light";
 
@@ -17,21 +17,20 @@ const ThemeContext = createContext<ThemeContextValue>({
 const STORAGE_KEY = "ghostly-theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
-
-  useEffect(() => {
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === "undefined") return "dark";
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "light" || saved === "dark") {
-        setTheme(saved);
         document.documentElement.classList.toggle("dark", saved === "dark");
-      } else {
-        document.documentElement.classList.add("dark");
+        return saved;
       }
+      document.documentElement.classList.add("dark");
     } catch {
       document.documentElement.classList.add("dark");
     }
-  }, []);
+    return "dark";
+  });
 
   const toggleTheme = () => {
     setTheme((prev) => {

@@ -3,7 +3,7 @@ import {
   isPlaceholderValue,
   isSupabaseAdminConfigured,
   isSupabaseConfigured,
-  getSupabaseServiceRoleKey,
+  getSupabaseSecretKey,
   shouldUseLocalDataFallback,
 } from "@/lib/env";
 
@@ -32,13 +32,13 @@ describe("env and local fallback detection", () => {
     expect(shouldUseLocalDataFallback()).toBe(true);
   });
 
-  it("accepts the canonical service-role key", () => {
+  it("accepts the canonical Supabase secret key", () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://realproject123.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_real_key_123";
     delete process.env.SUPABASE_SECRET_KEY;
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "sb_secret_real_key_123";
+    process.env.SUPABASE_SECRET_KEY = "sb_secret_real_key_123";
 
-    expect(getSupabaseServiceRoleKey()).toBe("sb_secret_real_key_123");
+    expect(getSupabaseSecretKey()).toBe("sb_secret_real_key_123");
     expect(isSupabaseAdminConfigured()).toBe(true);
   });
 

@@ -138,16 +138,16 @@ export function toRecentAttempt(
   attempt: AttemptRecord,
   context: AttemptTitleContext,
 ): RecentAttempt {
-  const module = attempt.module as AttemptModule;
+  const attemptModule = attempt.module as AttemptModule;
   const completed = attempt.status === "completed";
 
   return {
     id: attempt.id,
-    module,
+    module: attemptModule,
     testId: attempt.testId,
     testTitle:
       context.titleById.get(attempt.testId) ??
-      `${MODULE_LABEL[module] ?? "Practice"} practice test`,
+      `${MODULE_LABEL[attemptModule] ?? "Practice"} practice test`,
     status: completed ? "completed" : "in_progress",
     score: attempt.score,
     totalQuestions: attempt.totalQuestions,

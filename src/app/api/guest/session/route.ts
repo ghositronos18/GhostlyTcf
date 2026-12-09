@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
 import { isSameOrigin, jsonError, jsonOk } from "@/lib/api/http";
 import { requireAdminClient } from "@/lib/api/guards";
 import { createGuestToken, guestTokenHash, hmacIdentifier, signGuestCookieToken, GUEST_COOKIE_NAME, getGuestSecret } from "@/lib/guest/cookie";
-import { getSupabaseServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
+import { getSupabaseSecretKey, isSupabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +12,7 @@ export async function POST(request: Request) {
   const missing: string[] = [];
   if (!getGuestSecret()) missing.push("GUEST_TOKEN_SECRET");
   if (!isSupabaseConfigured()) missing.push("NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
-  if (!getSupabaseServiceRoleKey()) missing.push("SUPABASE_SERVICE_ROLE_KEY (or legacy SUPABASE_SECRET_KEY)");
+  if (!getSupabaseSecretKey()) missing.push("SUPABASE_SECRET_KEY");
   if (missing.length > 0) {
     if (process.env.NODE_ENV === "development") {
       console.error("[guest/session] guest_config_missing:", missing.join(", "));

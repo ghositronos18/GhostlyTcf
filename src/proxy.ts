@@ -4,7 +4,7 @@ import { getPublicSupabaseConfig } from "@/lib/env";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/admin"];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const config = getPublicSupabaseConfig();
 
   // When NEXT_PUBLIC_SUPABASE_URL is still a placeholder in local dev,

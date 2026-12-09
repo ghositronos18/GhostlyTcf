@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { PublicQuestion } from "@/lib/content/public";
@@ -116,7 +116,7 @@ export function usePracticeAttempt({
   const [submitting, setSubmitting] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [retaking, setRetaking] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
   const [gateOpen, setGateOpen] = useState(false);
 
   const questionHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -208,7 +208,6 @@ export function usePracticeAttempt({
   useEffect(() => {
     const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);
-    setOffline(typeof navigator !== "undefined" && !navigator.onLine);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     return () => {
@@ -269,12 +268,7 @@ export function usePracticeAttempt({
     testId,
   ]);
 
-  useEffect(() => {
-    if (!view || !currentQuestionId) return;
-    setSelectedOptionId(getSelectedOptionId(view, currentQuestionId));
-  }, [currentQuestionId, view]);
-
-  const questions = view?.test.questions ?? [];
+  const questions = useMemo(() => view?.test.questions ?? [], [view]);
   const currentIndex = questions.findIndex(
     (question) => question.id === currentQuestionId,
   );
@@ -384,9 +378,10 @@ export function usePracticeAttempt({
     (questionId: string) => {
       setLastRevealedId(null);
       setCurrentQuestionId(questionId);
+      setSelectedOptionId(view ? getSelectedOptionId(view, questionId) : null);
       focusQuestionHeading();
     },
-    [focusQuestionHeading],
+    [focusQuestionHeading, view],
   );
 
   const move = useCallback(
@@ -395,10 +390,11 @@ export function usePracticeAttempt({
       if (next) {
         setLastRevealedId(null);
         setCurrentQuestionId(next.id);
+        setSelectedOptionId(view ? getSelectedOptionId(view, next.id) : null);
         focusQuestionHeading();
       }
     },
-    [currentIndex, focusQuestionHeading, questions],
+    [currentIndex, focusQuestionHeading, questions, view],
   );
 
   const dismissError = useCallback(() => setError(null), []);

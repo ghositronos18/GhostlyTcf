@@ -8,10 +8,10 @@
 
 - `NEXT_PUBLIC_SUPABASE_URL`: live Supabase project URL, no `/rest/v1` suffix.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/browser key.
-- `SUPABASE_SERVICE_ROLE_KEY`: canonical server-only Supabase secret key.
+- `SUPABASE_SECRET_KEY`: canonical server-only Supabase secret key.
 - `GUEST_TOKEN_SECRET`: random signing secret of at least 32 characters.
 
-`SUPABASE_SECRET_KEY` remains accepted as a legacy alias for `SUPABASE_SERVICE_ROLE_KEY`. New deployments should use `SUPABASE_SERVICE_ROLE_KEY`.
+Use `SUPABASE_SECRET_KEY` only; do not use legacy anon-key or service-role-key variable names.
 
 ## Local setup
 
