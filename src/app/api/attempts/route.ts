@@ -13,6 +13,9 @@ import {
 import { StartAttemptRequestSchema } from "@/lib/attempts/schemas";
 import { startAttempt } from "@/lib/attempts/service";
 import { createSupabaseAttemptStore } from "@/lib/attempts/supabase-store";
+import { cookies } from "next/headers";
+import { GUEST_COOKIE_NAME, guestTokenHash, verifySignedGuestCookie } from "@/lib/guest/cookie";
+import { startGuestPractice } from "@/lib/guest/practice";
 
 /**
  * POST /api/attempts
@@ -30,7 +33,6 @@ export async function POST(request: Request) {
   }
 
   const auth = await requireApiUser();
-  if ("response" in auth) return auth.response;
 
   const admin = requireAdminClient();
   if ("response" in admin) return admin.response;
@@ -40,6 +42,34 @@ export async function POST(request: Request) {
 
   const parsed = parseWithSchema(StartAttemptRequestSchema, body.value);
   if (!parsed.ok) return parsed.response;
+
+  if ("response" in auth) {
+    let signed: string | undefined;
+    try {
+      signed = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
+    } catch {
+      return auth.response;
+    }
+    const token = signed ? verifySignedGuestCookie(signed) : null;
+    const hash = token ? guestTokenHash(token) : null;
+    if (!hash) return jsonError(401, "unauthenticated", "Sign in or create a guest trial to continue.");
+
+    try {
+      const store = createSupabaseAttemptStore(admin.admin);
+      const test = await store.findPublishedTest(parsed.value.testId);
+      if (!test || !test.isGuestEligible) return jsonError(404, "test_not_found", "This test is not available.");
+      const view = await startGuestPractice(admin.admin, hash, test);
+      return jsonOk(view, 201);
+    } catch (error) {
+      if (error instanceof Error && error.message === "trial_limit_reached") {
+        return jsonError(403, "trial_limit_reached", "Create a Free Account to Continue & Save Your Progress.");
+      }
+      if (error instanceof Error && error.message === "guest_session_expired") {
+        return jsonError(410, "guest_session_expired", "The guest trial session has expired.");
+      }
+      return jsonError(503, "storage_error", "Guest practice is temporarily unavailable.");
+    }
+  }
 
   try {
     const view = await startAttempt(createSupabaseAttemptStore(admin.admin), {

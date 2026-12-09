@@ -41,7 +41,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith(prefix),
   );
 
-  if (isProtected && !user) {
+  const guestCookie = request.cookies.get("ghostly_guest")?.value;
+  const guestTrialPath = pathname.startsWith("/dashboard/listening") || pathname.startsWith("/dashboard/reading") || pathname.startsWith("/dashboard/writing");
+  if (isProtected && !user && !(guestCookie && guestTrialPath)) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/signin";
     redirectUrl.searchParams.set("next", pathname);

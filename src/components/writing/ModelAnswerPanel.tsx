@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { GuestGateModal } from "@/components/practice/GuestGateModal";
 
 import {
   WritingClientError,
@@ -27,6 +28,7 @@ export function ModelAnswerPanel({ promptId }: { promptId: string }) {
   const [answer, setAnswer] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gateOpen, setGateOpen] = useState(false);
 
   async function load() {
     if (status === "loading") return;
@@ -40,6 +42,11 @@ export function ModelAnswerPanel({ promptId }: { promptId: string }) {
       setOpen(true);
     } catch (cause) {
       setStatus("error");
+      if (cause instanceof WritingClientError && cause.status === 403) {
+        setGateOpen(true);
+        setError(null);
+        return;
+      }
       setError(
         cause instanceof WritingClientError
           ? describeWritingError(cause)
@@ -68,6 +75,8 @@ export function ModelAnswerPanel({ promptId }: { promptId: string }) {
   const Icon = status === "ready" && open ? EyeOff : Eye;
 
   return (
+    <>
+    <GuestGateModal open={gateOpen} onClose={() => setGateOpen(false)} />
     <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -136,5 +145,6 @@ export function ModelAnswerPanel({ promptId }: { promptId: string }) {
         </div>
       ) : null}
     </section>
+    </>
   );
 }

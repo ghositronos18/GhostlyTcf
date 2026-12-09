@@ -80,6 +80,7 @@ real editor (VS Code) and paste — PowerShell mangles UTF-8 and comment dashes.
 | 2 | `202612070002_rls_and_rpcs.sql` | RLS on all 20 tables, policies, `is_admin()`, 4 atomic RPCs | *Success. No rows returned.* |
 | 3 | `202612070003_seed_products.sql` | 3 product rows | *Success. 3 rows affected.* |
 | 4 | `202612070004_grants.sql` | Table privileges for `anon` / `authenticated` / `service_role` | *Success. No rows returned.* |
+| 5 | `005_guest_trial.sql` | Guest trial quotas, IP check, guest merge RPCs, RPC-only RLS/grants | *Success. No rows returned.* |
 
 `001` and `002` are **not** idempotent — re-running them fails on existing
 types/policies. `004` **is** idempotent. Only re-run `004`.

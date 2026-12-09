@@ -79,6 +79,8 @@ export interface PracticeAttempt {
   completing: boolean;
   retaking: boolean;
   offline: boolean;
+  gateOpen: boolean;
+  closeGate: () => void;
 
   questionHeadingRef: RefObject<HTMLHeadingElement | null>;
   completionHeadingRef: RefObject<HTMLHeadingElement | null>;
@@ -115,6 +117,7 @@ export function usePracticeAttempt({
   const [completing, setCompleting] = useState(false);
   const [retaking, setRetaking] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
 
   const questionHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -164,6 +167,10 @@ export function usePracticeAttempt({
 
       if (caught.status === 401) {
         redirectToSignIn();
+        return;
+      }
+      if (caught.status === 403 && caught.code === "trial_limit_reached") {
+        setGateOpen(true);
         return;
       }
 
@@ -420,6 +427,8 @@ export function usePracticeAttempt({
     completing,
     retaking,
     offline,
+    gateOpen,
+    closeGate: () => setGateOpen(false),
     questionHeadingRef,
     completionHeadingRef,
     selectOption: setSelectedOptionId,

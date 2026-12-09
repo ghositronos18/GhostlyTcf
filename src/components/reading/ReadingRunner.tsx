@@ -17,6 +17,7 @@ import { RevealPanel } from "@/components/practice/RevealPanel";
 import { RunnerHeader } from "@/components/practice/RunnerHeader";
 import { usePracticeAttempt } from "@/components/practice/usePracticeAttempt";
 import { PassagePanel } from "./PassagePanel";
+import { GuestGateModal } from "@/components/practice/GuestGateModal";
 import { getPassageGroupFor, getPassageGroups } from "@/lib/attempts/passage";
 
 interface ReadingRunnerProps {
@@ -48,6 +49,8 @@ export function ReadingRunner({ testId, initialAttemptId }: ReadingRunnerProps) 
     completing,
     retaking,
     offline,
+    gateOpen,
+    closeGate,
     questionHeadingRef,
     completionHeadingRef,
     selectOption,
@@ -231,7 +234,9 @@ export function ReadingRunner({ testId, initialAttemptId }: ReadingRunnerProps) 
   );
 
   return (
-    <div className="space-y-5">
+    <>
+      <GuestGateModal open={gateOpen} onClose={closeGate} />
+      <div className="space-y-5">
       <RunnerHeader
         view={view}
         backHref="/dashboard/reading"
@@ -333,6 +338,7 @@ export function ReadingRunner({ testId, initialAttemptId }: ReadingRunnerProps) 
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

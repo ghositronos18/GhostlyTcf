@@ -13,6 +13,7 @@ import {
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getPublicOverviewCounts } from "@/lib/content/loader";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { GuestEntryButton } from "@/components/practice/GuestEntryButton";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ export default async function HomePage() {
                     : "Create Free Account"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+              {!user && !localPreviewMode ? <GuestEntryButton /> : null}
               <a
                 href="#pricing"
                 className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-medium text-[var(--text-primary)] transition hover:border-sky-500/40"

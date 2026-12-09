@@ -17,6 +17,7 @@ import { QuestionNavigator } from "@/components/practice/QuestionNavigator";
 import { RevealPanel } from "@/components/practice/RevealPanel";
 import { RunnerHeader } from "@/components/practice/RunnerHeader";
 import { usePracticeAttempt } from "@/components/practice/usePracticeAttempt";
+import { GuestGateModal } from "@/components/practice/GuestGateModal";
 
 interface ListeningRunnerProps {
   testId: string;
@@ -49,6 +50,8 @@ export function ListeningRunner({
     completing,
     retaking,
     offline,
+    gateOpen,
+    closeGate,
     questionHeadingRef,
     completionHeadingRef,
     selectOption,
@@ -124,7 +127,9 @@ export function ListeningRunner({
   }
 
   return (
-    <div className="space-y-5">
+    <>
+      <GuestGateModal open={gateOpen} onClose={closeGate} />
+      <div className="space-y-5">
       <RunnerHeader view={view} backHref="/dashboard/listening" backLabel="Listening" />
 
       {resumedNotice ? (
@@ -297,6 +302,7 @@ export function ListeningRunner({
           ) : null}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
