@@ -17,6 +17,9 @@ interface CompletionSummaryProps {
   reveals: ReviewReveals;
   retaking: boolean;
   onRetake: () => void;
+  /** Module landing page used by the "back" action. */
+  backHref?: string;
+  backLabel?: string;
   /** Focus target used by the runner right after finishing. */
   headingRef?: Ref<HTMLHeadingElement>;
 }
@@ -26,6 +29,8 @@ export function CompletionSummary({
   reveals,
   retaking,
   onRetake,
+  backHref = "/dashboard/listening",
+  backLabel = "Listening",
   headingRef,
 }: CompletionSummaryProps) {
   const { attempt } = view;
@@ -96,11 +101,11 @@ export function CompletionSummary({
             {retaking ? "Starting…" : "Retake test"}
           </button>
           <Link
-            href="/dashboard/listening"
+            href={backHref}
             className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-sm font-medium transition hover:border-sky-500/40"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to Listening
+            Back to {backLabel}
           </Link>
           <Link
             href="/dashboard"

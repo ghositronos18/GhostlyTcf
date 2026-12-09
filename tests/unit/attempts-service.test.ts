@@ -360,3 +360,86 @@ describe("getAttemptView", () => {
     expect(error.code).toBe("attempt_not_found");
   });
 });
+
+describe("reading attempts", () => {
+  /** Reading is the module where the stimulus is public and the key is not. */
+  function buildReadingTest() {
+    const test = buildTest({ module: "reading", id: "reading-starter-1" });
+    test.title = "Reading Starter";
+    test.questions = test.questions.map((question, index) => ({
+      ...question,
+      passageText: `Passage for question ${index + 1}.`,
+      // Reading content has no listening-side fields.
+      transcriptFr: null,
+      translationEn: null,
+      keySentence: null,
+    }));
+    return test;
+  }
+
+  it("exposes passages but no answer material before submission", async () => {
+    const test = buildReadingTest();
+    const store = createInMemoryAttemptStore(test);
+
+    const view = await startAttempt(store, { userId: USER, testId: test.id });
+
+    expect(view.test.module).toBe("reading");
+    expect(view.test.questions.map((question) => question.passageText)).toEqual([
+      "Passage for question 1.",
+      "Passage for question 2.",
+      "Passage for question 3.",
+    ]);
+    expect(view.review).toBeNull();
+
+    const keys = collectKeys(view);
+    // The passage is the stimulus, not the answer: it must survive projection.
+    expect(keys.has("passageText")).toBe(true);
+    for (const hidden of HIDDEN_QUESTION_FIELDS) {
+      expect(keys.has(hidden)).toBe(false);
+    }
+
+    expect(AttemptViewSchema.safeParse(view).success).toBe(true);
+  });
+
+  it("returns the key and explanation only in the per-question reveal", async () => {
+    const test = buildReadingTest();
+    const store = createInMemoryAttemptStore(test);
+    const view = await startAttempt(store, { userId: USER, testId: test.id });
+
+    const response = await submitAnswer(store, {
+      userId: USER,
+      attemptId: view.attempt.id,
+      questionId: "q1",
+      selectedOptionId: "a",
+    });
+
+    expect(response.answer.correctOptionId).toBe("a");
+    expect(response.answer.explanationEn).toContain("q1");
+    // Reading has no audio track, so transcript fields stay null.
+    expect(response.answer.transcriptFr).toBeNull();
+
+    const reloaded = await getAttemptView(store, {
+      userId: USER,
+      attemptId: view.attempt.id,
+    });
+    expect(reloaded.review).toBeNull();
+    expect(reloaded.test.questions[0]?.passageText).toBe("Passage for question 1.");
+  });
+
+  it("returns the full review after completion", async () => {
+    const test = buildReadingTest();
+    const store = createInMemoryAttemptStore(test);
+    const view = await startAttempt(store, { userId: USER, testId: test.id });
+
+    await answerAll(store, view.attempt.id, { q1: "a", q2: "a", q3: "a" });
+    const completed = await completeAttempt(store, {
+      userId: USER,
+      attemptId: view.attempt.id,
+    });
+
+    expect(completed.attempt.status).toBe("completed");
+    expect(completed.review).toHaveLength(3);
+    expect(completed.review?.[0]?.correctOptionId).toBe("a");
+    expect(AttemptViewSchema.safeParse(completed).success).toBe(true);
+  });
+});

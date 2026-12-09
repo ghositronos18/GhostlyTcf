@@ -94,12 +94,6 @@ export function QuestionCard({
         {question.promptText}
       </h2>
 
-      {question.passageText ? (
-        <p className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 text-sm leading-relaxed text-[var(--text-secondary)]">
-          {question.passageText}
-        </p>
-      ) : null}
-
       <div
         role="radiogroup"
         aria-label={`Answer choices for question ${question.questionNumber}`}
