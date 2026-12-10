@@ -1,0 +1,11 @@
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+
+export const dynamic="force-dynamic";
+
+export default async function AdminFlagsPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+ const params=await searchParams; const page=Math.max(1,Number(Array.isArray(params.page)?params.page[0]:params.page)||1); const status=Array.isArray(params.status)?params.status[0]:params.status ?? "open";
+ const admin=createAdminSupabaseClient(); if(!admin)return <p>Admin database unavailable.</p>;
+ const {data,count}=await admin.from("question_flags").select("id,question_id,student_user_id,student_answer,ai_score,student_note,status,created_at",{count:"exact"}).eq("status",status).order("created_at",{ascending:false}).range((page-1)*20,page*20-1);
+ const pages=Math.max(1,Math.ceil((count??0)/20));
+ return <div className="space-y-5"><div><p className="font-mono text-xs text-sky-400">STUDENT TRIAGE</p><h1 className="text-2xl font-semibold">Flags</h1></div><form className="flex gap-2"><select name="status" defaultValue={status} className="rounded-lg border bg-[var(--bg-surface)] px-3 py-2 text-sm"><option>open</option><option>resolved</option><option>dismissed</option></select><button className="rounded-lg border px-3 py-2 text-sm">Apply</button></form><div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead><tr className="text-left text-[var(--text-secondary)]"><th className="p-3">Question</th><th className="p-3">Student answer</th><th className="p-3">AI score</th><th className="p-3">Note</th><th className="p-3">Action</th></tr></thead><tbody>{(data??[]).map(row=><tr key={row.id} className="border-t"><td className="p-3 font-mono text-xs">{row.question_id}</td><td className="p-3">{row.student_answer ?? "—"}</td><td className="p-3">{typeof row.ai_score === "object" ? JSON.stringify(row.ai_score).slice(0,80) : "—"}</td><td className="p-3 max-w-xs">{row.student_note ?? "—"}</td><td className="p-3"><a href={`/admin/questions/${encodeURIComponent(row.question_id)}`} className="text-sky-400">Fix item</a></td></tr>)}</tbody></table></div><p className="text-xs text-[var(--text-secondary)]">Page {page} / {pages}</p></div>;
+}

@@ -2,6 +2,7 @@
   "name": "ghostly-tcf",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "npm@12.2.1",
   "engines": {
     "node": ">=22 <27",
     "npm": ">=10"
