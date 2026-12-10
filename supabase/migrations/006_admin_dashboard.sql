@@ -6,14 +6,6 @@ alter table public.questions
   add column if not exists status text not null default 'draft',
   add column if not exists title text;
 
-update public.questions q
-set status='published'
-where q.status='draft'
-  and exists (
-    select 1 from public.content_versions cv
-    where cv.version=q.content_version and cv.status='published'
-  );
-
 update public.questions
 set title=left(prompt_text,80)
 where title is null;
