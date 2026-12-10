@@ -16,7 +16,9 @@ Key additions include `/admin` server-gated layouts and pages, admin API routes,
 - JSON import is capped at 200 and always lands as Draft.
 - Promo effective prices are server-validated against 8000 XAF or $14 USD.
 - Student flags are capped at 3/hour via the service-role RPC.
-- Admin audit entries are created for high-impact publish/archive, block/unblock, settings, promo, and import/export actions.
+- Admin audit entries are created for high-impact publish/archive, block/unblock, settings, promo, import/export, flag, refund, and test-user-delete actions.
+- Question create/edit/duplicate/archive APIs are server-gated and always validate answer-key presence on create/import.
+- User control APIs support grant/extend, reset limits, block/unblock, and confirmed test-account deletion.
 
 ## SQL
 
