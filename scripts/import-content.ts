@@ -2,8 +2,8 @@
 /**
  * Import the authored content catalogue into Supabase.
  *
- *   npm run import:content -- --apply      # upsert as draft
- *   npm run import:content -- --publish    # upsert as published
+ *   npm run import:content -- --apply      # insert as draft
+ *   npm run import:content -- --publish    # no-op: imports are always Draft
  *   npm run import:content -- --dry-run    # validate + plan, write nothing
  *   npm run import:content                 # plan only, write nothing
  *
@@ -67,7 +67,10 @@ function fail(message: string): never {
 async function main(): Promise<number> {
   const dryRun = process.argv.includes("--dry-run");
   const publish = process.argv.includes("--publish");
-  const apply = process.argv.includes("--apply") || publish;
+  if (publish) {
+    console.log("Imports are always Draft per PRD v1.2.");
+  }
+  const apply = process.argv.includes("--apply");
 
   const input: RawContentInput = {
     listening: await readJson(DATA_FILES.listening),
@@ -91,7 +94,7 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  let plan = buildImportPlan(input, { status: publish ? "published" : "draft" });
+  let plan = buildImportPlan(input, { status: "draft" });
   console.log(`Content validation — ${formatValidationSummary(validation)}`);
   console.log(`Import plan — ${summarizeImportPlan(plan)}`);
 
@@ -102,8 +105,8 @@ async function main(): Promise<number> {
 
   if (!apply) {
     console.log(
-      "No rows written. Re-run with --apply to import as draft, " +
-        "or with --publish to import as published.",
+      "No rows written. Re-run with --apply to import as draft. " +
+        "Imports are always Draft per PRD v1.2.",
     );
     return 0;
   }
@@ -136,24 +139,11 @@ async function main(): Promise<number> {
     fail(`Could not read content_versions: ${existing.error.code ?? ""} ${existing.error.message}`);
   }
 
-  let skipVersionUpsert = false;
-
   if (existing.data) {
-    if (existing.data.status === "archived") {
-      fail(`Version ${plan.contentVersion.version} is archived and cannot be re-imported.`);
-    }
-    if (existing.data.status === "published") {
-      if (existing.data.checksum_sha256 !== plan.checksum) {
-        fail(
-          `Version ${plan.contentVersion.version} is already published with different content. ` +
-            "Bump the version in data/*.json instead of rewriting published content.",
-        );
-      }
-      // Identical checksum: keep the published row (and its published_at) as-is.
-      plan = { ...plan, status: "published" };
-      skipVersionUpsert = true;
-    }
+    fail(`Stable content version ${plan.contentVersion.version} already exists. No import records were overwritten.`);
   }
+
+  const skipVersionUpsert = false;
 
   // 1. Content version (parent for every other row).
   if (!skipVersionUpsert) {
