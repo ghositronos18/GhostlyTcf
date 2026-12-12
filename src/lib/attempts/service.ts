@@ -148,8 +148,11 @@ async function requireTest(
   store: AttemptStore,
   attempt: AttemptRecord,
 ): Promise<AttemptTestRecord> {
-  const test = await store.findPublishedTest(attempt.testId);
-  if (!test || test.contentVersion !== attempt.contentVersion) {
+  // Legacy rows may carry no content version; fall back to the published
+  // lookup instead of rejecting them for a version mismatch.
+  const contentVersion = attempt.contentVersion || undefined;
+  const test = await store.findPublishedTest(attempt.testId, contentVersion);
+  if (!test || (contentVersion && test.contentVersion !== contentVersion)) {
     throw new AttemptError(
       409,
       "attempt_content_unavailable",

@@ -96,7 +96,7 @@ export interface AttemptListPage {
 }
 
 export interface AttemptStore {
-  findPublishedTest(testId: string): Promise<AttemptTestRecord | null>;
+  findPublishedTest(testId: string, contentVersion?: string): Promise<AttemptTestRecord | null>;
   findOpenAttempt(
     userId: string,
     testId: string,

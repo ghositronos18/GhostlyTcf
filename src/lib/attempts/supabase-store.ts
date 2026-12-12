@@ -133,17 +133,16 @@ export function createSupabaseAttemptStore(
   admin: SupabaseClient,
 ): AttemptStore {
   return {
-    async findPublishedTest(testId) {
+    async findPublishedTest(testId, contentVersion) {
       const versions = await getPublishedVersionKeys(admin);
       if (!versions || versions.length === 0) return null;
+      if (contentVersion && !versions.includes(contentVersion)) return null;
 
       const { data: testRow, error: testError } = await admin
         .from("tests")
-        .select(
-          "id, content_version, module, title, test_number, is_guest_eligible",
-        )
+        .select("id, content_version, module, title, test_number, is_guest_eligible")
         .eq("id", testId)
-        .in("content_version", versions)
+        .in("content_version", contentVersion ? [contentVersion] : versions)
         .limit(1)
         .maybeSingle();
 
@@ -155,6 +154,7 @@ export function createSupabaseAttemptStore(
         .select(QUESTION_COLUMNS)
         .eq("test_id", testId)
         .eq("content_version", testRow.content_version)
+        .eq("status", "published")
         .order("question_number", { ascending: true });
 
       if (questionError) throw storageError();

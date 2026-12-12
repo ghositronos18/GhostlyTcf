@@ -66,7 +66,11 @@ export async function POST(
     const status = data as Record<string, unknown>;
     const attempt = status.guest_attempt as Record<string, unknown> | null;
     if (!attempt?.testId) return jsonError(404, "attempt_not_found", "Attempt not found.");
-    const test = await createSupabaseAttemptStore(admin.admin).findPublishedTest(String(attempt.testId));
+    const contentVersion =
+      typeof attempt.contentVersion === "string" && attempt.contentVersion.length > 0
+        ? attempt.contentVersion
+        : undefined;
+    const test = await createSupabaseAttemptStore(admin.admin).findPublishedTest(String(attempt.testId), contentVersion);
     if (!test) return jsonError(404, "test_not_found", "This test is not available.");
 
     try {
