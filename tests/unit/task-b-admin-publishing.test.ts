@@ -12,6 +12,7 @@ const hoisted = vi.hoisted(() => ({
   getAuthenticatedUser: vi.fn(),
   createAdminSupabaseClient: vi.fn(),
   rpc: vi.fn(),
+  from: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -30,6 +31,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 import { POST as bulkPublishRoute } from "@/app/api/admin/questions/bulk-publish/route";
 import { POST as publishRoute } from "@/app/api/admin/questions/[questionId]/publish/route";
+import { LISTENING_AUDIO_MISSING_REASON } from "@/lib/admin/publishing";
 
 const ADMIN_EMAIL = "admin@example.com";
 const QUESTION_ID = "q-read-01-01";
@@ -67,7 +69,17 @@ beforeEach(() => {
   vi.clearAllMocks();
   process.env.ADMIN_EMAILS = ADMIN_EMAIL;
   signInAs(ADMIN_EMAIL);
-  hoisted.createAdminSupabaseClient.mockReturnValue({ rpc: hoisted.rpc });
+  hoisted.createAdminSupabaseClient.mockReturnValue({
+    rpc: hoisted.rpc,
+    from: hoisted.from,
+  });
+  // Default: the Listening pre-check finds no rows, so every item reaches the
+  // RPC exactly as before. Individual tests can override this result.
+  hoisted.from.mockImplementation(() => ({
+    select: () => ({
+      in: async () => ({ data: [], error: null }),
+    }),
+  }));
   rpcReturns({ status: "success", old_status: "draft", new_status: "published", version: 2 });
 });
 
@@ -204,7 +216,7 @@ describe("POST /api/admin/questions/[questionId]/publish — RPC result mapping"
     expect(body.error.message).toBe("Listening audio is missing.");
   });
 
-  it("falls back to a safe message when validation gives no reason", async () => {
+  it("falls back to the shared listening reason when validation gives no reason", async () => {
     rpcReturns({ status: "validation_failure" });
 
     const response = await publishRoute(
@@ -213,9 +225,7 @@ describe("POST /api/admin/questions/[questionId]/publish — RPC result mapping"
     );
 
     expect(response.status).toBe(422);
-    expect((await response.json()).error.message).toBe(
-      "This item failed publication validation.",
-    );
+    expect((await response.json()).error.message).toBe(LISTENING_AUDIO_MISSING_REASON);
   });
 
   it("maps a locked item to 409 content_locked", async () => {
@@ -346,6 +356,64 @@ describe("POST /api/admin/questions/bulk-publish", () => {
     expect(response.status).toBe(200);
     expect(body.counts).toEqual({ success: 20, validation: 0, other: 0 });
     expect(hoisted.rpc).toHaveBeenCalledTimes(20);
+  });
+
+  it("keeps the bulk pre-check reason identical to the RPC's reason", () => {
+    expect(LISTENING_AUDIO_MISSING_REASON).toBe("Listening audio is missing.");
+  });
+
+  it("fails closed when the Listening pre-check errors", async () => {
+    hoisted.from.mockImplementation(() => ({
+      select: () => ({
+        in: async () => ({ data: null, error: { message: "db down" } }),
+      }),
+    }));
+
+    const response = await bulkPublishRoute(
+      jsonRequest("/api/admin/questions/bulk-publish", {
+        items: [
+          { id: "q-1", expectedVersion: 1 },
+          { id: "q-2", expectedVersion: 1 },
+        ],
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("storage_error");
+    // A failed pre-check must not guess "nothing missing" and start publishing.
+    expect(hoisted.rpc).not.toHaveBeenCalled();
+  });
+
+  it("skips draft Listening questions without audio and reports them", async () => {
+    hoisted.from.mockImplementation(() => ({
+      select: () => ({
+        in: async () => ({
+          data: [
+            { id: "q-listening", module: "listening", status: "draft", audio_object_key: null },
+            { id: "q-reading", module: "reading", status: "draft", audio_object_key: null },
+            { id: "q-ready", module: "listening", status: "draft", audio_object_key: "listening/a.mp3" },
+          ],
+          error: null,
+        }),
+      }),
+    }));
+
+    const response = await bulkPublishRoute(
+      jsonRequest("/api/admin/questions/bulk-publish", {
+        items: [
+          { id: "q-listening", expectedVersion: 1 },
+          { id: "q-reading", expectedVersion: 1 },
+          { id: "q-ready", expectedVersion: 1 },
+        ],
+      }),
+    );
+
+    const body = await response.json();
+    expect(body.validationFailures).toEqual([
+      { id: "q-listening", reason: "Listening audio is missing." },
+    ]);
+    expect(body.successfullyPublished).toEqual(["q-reading", "q-ready"]);
+    expect(hoisted.rpc).toHaveBeenCalledTimes(2);
   });
 
   it("buckets each item by its RPC outcome", async () => {

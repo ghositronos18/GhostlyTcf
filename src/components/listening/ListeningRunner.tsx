@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -18,6 +19,7 @@ import { RevealPanel } from "@/components/practice/RevealPanel";
 import { RunnerHeader } from "@/components/practice/RunnerHeader";
 import { usePracticeAttempt } from "@/components/practice/usePracticeAttempt";
 import { GuestGateModal } from "@/components/practice/GuestGateModal";
+import { fetchListeningAudioUrl } from "@/lib/listening/client";
 
 interface ListeningRunnerProps {
   testId: string;
@@ -62,6 +64,31 @@ export function ListeningRunner({
     goToQuestion,
     move,
   } = usePracticeAttempt({ testId, initialAttemptId });
+
+  // Recordings are private: the key alone renders "being prepared", and a
+  // short-lived signed URL is fetched per question. The attempt id is what
+  // proves this browser owns the audio, so it is part of the request.
+  const attemptId = view?.attempt.id ?? null;
+  const audioObjectKey = currentQuestion?.audioObjectKey ?? null;
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAudioUrl(null);
+    if (!attemptId || !audioObjectKey) return;
+
+    let cancelled = false;
+    fetchListeningAudioUrl(attemptId, audioObjectKey)
+      .then((url) => {
+        if (!cancelled) setAudioUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setAudioUrl(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attemptId, audioObjectKey]);
 
   if (loading) {
     return (
@@ -157,7 +184,8 @@ export function ListeningRunner({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <AudioPlayer
-            audioObjectKey={currentQuestion?.audioObjectKey ?? null}
+            audioObjectKey={audioObjectKey}
+            audioUrl={audioUrl}
             title={`Question ${currentQuestion?.questionNumber ?? ""} audio`}
           />
 

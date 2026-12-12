@@ -1,4 +1,5 @@
 import { requireAdminApi, adminNotFoundResponse, isAdminEmail } from "@/lib/admin/auth";
+import { LISTENING_AUDIO_MISSING_REASON } from "@/lib/admin/publishing";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSameOrigin, jsonOk, jsonError, readJsonBody } from "@/lib/api/http";
 
@@ -79,10 +80,13 @@ export async function POST(
       return jsonError(409, "content_changed", "Content changed, reload and retry.");
 
     case "validation_failure":
+      // The RPC returns the exact reason (e.g. "Listening audio is missing.");
+      // the shared constant is the fallback so this route and the bulk route
+      // can never drift on the wording.
       return jsonError(
         422,
         "validation_failure",
-        result.reason ?? "This item failed publication validation.",
+        result.reason ?? LISTENING_AUDIO_MISSING_REASON,
       );
 
     case "locked":
