@@ -1,8 +1,4 @@
-import type {
-  BookmarkItemType,
-  BookmarkResponse,
-  WritingModelAnswerResponse,
-} from "./schemas";
+import type { BookmarkItemType, BookmarkResponse } from "./schemas";
 
 /**
  * Typed fetch wrappers for the Writing library endpoints.
@@ -78,15 +74,6 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
   }
 
   return body as T;
-}
-
-export function fetchModelAnswer(
-  promptId: string,
-): Promise<WritingModelAnswerResponse> {
-  return send<WritingModelAnswerResponse>(
-    `/api/writing/prompts/${encodeURIComponent(promptId)}/model-answer`,
-    { method: "GET" },
-  );
 }
 
 export function setBookmarkRequest(

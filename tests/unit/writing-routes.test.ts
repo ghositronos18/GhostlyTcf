@@ -6,7 +6,6 @@ const hoisted = vi.hoisted(() => ({
   getAuthenticatedUser: vi.fn(),
   createServerSupabaseClient: vi.fn(),
   getPublishedWritingPromptById: vi.fn(),
-  getPublishedWritingModelAnswer: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -20,11 +19,9 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 vi.mock("@/lib/content/writing", () => ({
   getPublishedWritingPromptById: hoisted.getPublishedWritingPromptById,
-  getPublishedWritingModelAnswer: hoisted.getPublishedWritingModelAnswer,
 }));
 
 import { DELETE as deleteBookmark, POST as createBookmark } from "@/app/api/bookmarks/route";
-import { GET as getModelAnswer } from "@/app/api/writing/prompts/[promptId]/model-answer/route";
 
 const USER = "00000000-0000-4000-8000-000000000001";
 
@@ -127,7 +124,6 @@ beforeEach(() => {
   hoisted.getAuthenticatedUser.mockReset();
   hoisted.createServerSupabaseClient.mockReset();
   hoisted.getPublishedWritingPromptById.mockReset();
-  hoisted.getPublishedWritingModelAnswer.mockReset();
 
   signIn(USER);
   publishedPrompt();
@@ -311,79 +307,3 @@ describe("DELETE /api/bookmarks", () => {
   });
 });
 
-describe("GET /api/writing/prompts/[promptId]/model-answer", () => {
-  function ctx(promptId: string) {
-    return { params: Promise.resolve({ promptId }) };
-  }
-
-  it("rejects a signed-out caller with 401 before any content lookup", async () => {
-    signIn(null);
-
-    const response = await getModelAnswer(
-      new Request("http://localhost/api/writing/prompts/wr-t1-sample-01/model-answer"),
-      ctx("wr-t1-sample-01"),
-    );
-
-    expect(response.status).toBe(401);
-    expect(hoisted.getPublishedWritingModelAnswer).not.toHaveBeenCalled();
-  });
-
-  it("returns 503 when auth is not configured", async () => {
-    signIn(null, false);
-
-    const response = await getModelAnswer(
-      new Request("http://localhost/api/writing/prompts/wr-t1-sample-01/model-answer"),
-      ctx("wr-t1-sample-01"),
-    );
-
-    expect(response.status).toBe(503);
-  });
-
-  it("returns 404 for an over-long prompt id", async () => {
-    const response = await getModelAnswer(
-      new Request("http://localhost/api/writing/prompts/x/model-answer"),
-      ctx("x".repeat(121)),
-    );
-
-    expect(response.status).toBe(404);
-    expect(hoisted.getPublishedWritingModelAnswer).not.toHaveBeenCalled();
-  });
-
-  it("returns 404 when the prompt has no published answer", async () => {
-    hoisted.getPublishedWritingModelAnswer.mockResolvedValue(null);
-
-    const response = await getModelAnswer(
-      new Request("http://localhost/api/writing/prompts/wr-missing/model-answer"),
-      ctx("wr-missing"),
-    );
-
-    expect(response.status).toBe(404);
-  });
-
-  it("returns exactly the answer payload with a no-store header", async () => {
-    hoisted.getPublishedWritingModelAnswer.mockResolvedValue({
-      promptId: "wr-t1-sample-01",
-      modelAnswerFr: "Bonjour, je t'invite à ma fête.",
-    });
-
-    const response = await getModelAnswer(
-      new Request("http://localhost/api/writing/prompts/wr-t1-sample-01/model-answer"),
-      ctx("wr-t1-sample-01"),
-    );
-    const body = (await response.json()) as Record<string, unknown>;
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(body).toEqual({
-      promptId: "wr-t1-sample-01",
-      modelAnswerFr: "Bonjour, je t'invite à ma fête.",
-      learningExample: true,
-    });
-    // No content metadata, no database columns.
-    expect(Object.keys(body).sort()).toEqual([
-      "learningExample",
-      "modelAnswerFr",
-      "promptId",
-    ]);
-  });
-});

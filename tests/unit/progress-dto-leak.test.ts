@@ -70,7 +70,12 @@ function buildSummary(attempts: AttemptRecord[]): ProgressSummary {
     modules: {
       listening: aggregateModuleProgress("listening", attempts),
       reading: aggregateModuleProgress("reading", attempts),
-      writing: { module: "writing", bookmarkedPrompts: 2, totalPrompts: 3 },
+      writing: {
+        module: "writing",
+        bookmarkedPrompts: 2,
+        submittedPrompts: 1,
+        totalPrompts: 3,
+      },
     },
     recentAttempts: attempts.map((attempt) =>
       toRecentAttempt(attempt, {

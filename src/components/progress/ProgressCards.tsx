@@ -99,17 +99,27 @@ export function WritingProgressCard({ progress }: { progress: WritingProgress })
         </span>
       </div>
 
-      <div className="mt-4">
-        <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-          Saved prompts
-        </p>
-        <p className="mt-0.5 text-lg font-semibold">
-          {progress.bookmarkedPrompts}
-          <span className="text-sm font-normal text-[var(--text-secondary)]">
-            {" "}
-            of {progress.totalPrompts}
-          </span>
-        </p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+            Submitted
+          </p>
+          <p className="mt-0.5 text-lg font-semibold">
+            {progress.submittedPrompts}
+            <span className="text-sm font-normal text-[var(--text-secondary)]">
+              {" "}
+              of {progress.totalPrompts}
+            </span>
+          </p>
+        </div>
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+            Saved prompts
+          </p>
+          <p className="mt-0.5 text-lg font-semibold">
+            {progress.bookmarkedPrompts}
+          </p>
+        </div>
       </div>
 
       <p className="mt-3 text-xs text-[var(--text-secondary)]">

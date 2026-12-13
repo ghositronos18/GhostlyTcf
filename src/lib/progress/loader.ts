@@ -104,6 +104,40 @@ async function countWritingPrompts(
   return count ?? 0;
 }
 
+/**
+ * Distinct prompts the user has submitted an attempt for, restricted to
+ * currently published content versions.
+ *
+ * PostgREST `count: "exact"` counts rows, not distinct values, so the prompt
+ * ids come back and are deduplicated here. Filtering by `content_version` keeps
+ * the count aligned with `countWritingPrompts` (retired versions are not
+ * counted). The row volume per learner is tiny (one or two attempts per
+ * prompt), and a failure degrades to `0` rather than breaking the dashboard.
+ */
+async function countSubmittedWritingPrompts(
+  admin: SupabaseClient,
+  userId: string,
+  publishedVersions: readonly string[],
+): Promise<number> {
+  if (publishedVersions.length === 0) return 0;
+
+  const { data, error } = await admin
+    .from("writing_attempts")
+    .select("prompt_id")
+    .eq("user_id", userId)
+    .eq("status", "submitted")
+    .in("content_version", publishedVersions);
+
+  if (error) return 0;
+
+  const submitted = new Set(
+    (data ?? [])
+      .map((row) => row.prompt_id)
+      .filter((promptId): promptId is string => typeof promptId === "string"),
+  );
+  return submitted.size;
+}
+
 export async function getProgressSummary(
   userId: string | null,
 ): Promise<ProgressSummary> {
@@ -117,21 +151,27 @@ export async function getProgressSummary(
     const publishedSet = new Set(publishedVersions);
     const store = createSupabaseAttemptStore(admin);
 
-    const [page, bookmarkRes, writingPromptCount, completedRes] =
-      await Promise.all([
-        store.listAttempts(userId, { limit: SUMMARY_WINDOW, offset: 0 }),
-        admin
-          .from("bookmarks")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
-          .eq("item_type", BOOKMARK_ITEM_TYPE),
-        countWritingPrompts(admin, publishedVersions),
-        admin
-          .from("test_attempts")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
-          .eq("status", "completed"),
-      ]);
+    const [
+      page,
+      bookmarkRes,
+      writingPromptCount,
+      submittedWritingCount,
+      completedRes,
+    ] = await Promise.all([
+      store.listAttempts(userId, { limit: SUMMARY_WINDOW, offset: 0 }),
+      admin
+        .from("bookmarks")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("item_type", BOOKMARK_ITEM_TYPE),
+      countWritingPrompts(admin, publishedVersions),
+      countSubmittedWritingPrompts(admin, userId, publishedVersions),
+      admin
+        .from("test_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("status", "completed"),
+    ]);
 
     const attempts = page.attempts.filter((attempt) =>
       isAttemptModule(attempt.module),
@@ -146,6 +186,7 @@ export async function getProgressSummary(
         writing: {
           module: "writing",
           bookmarkedPrompts: bookmarkRes.count ?? 0,
+          submittedPrompts: submittedWritingCount,
           totalPrompts: writingPromptCount,
         },
       },

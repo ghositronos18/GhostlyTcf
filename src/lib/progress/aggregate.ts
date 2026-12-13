@@ -115,7 +115,12 @@ export function aggregateModuleProgress(
 }
 
 export function emptyWritingProgress(): WritingProgress {
-  return { module: "writing", bookmarkedPrompts: 0, totalPrompts: 0 };
+  return {
+    module: "writing",
+    bookmarkedPrompts: 0,
+    submittedPrompts: 0,
+    totalPrompts: 0,
+  };
 }
 
 export interface AttemptTitleContext {

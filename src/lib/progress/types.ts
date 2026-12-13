@@ -28,6 +28,8 @@ export interface ModuleProgress {
 export interface WritingProgress {
   module: "writing";
   bookmarkedPrompts: number;
+  /** Distinct prompts the user has submitted at least one attempt for. */
+  submittedPrompts: number;
   totalPrompts: number;
 }
 

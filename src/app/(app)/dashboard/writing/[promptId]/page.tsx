@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Lightbulb, ListChecks, PenLine } from "lucide-react";
 
-import { ModelAnswerPanel } from "@/components/writing/ModelAnswerPanel";
+import { WritingAttemptEditor } from "@/components/writing/WritingAttemptEditor";
 import { WritingBookmarkControl } from "@/components/writing/WritingBookmarkControl";
 import { getPublishedWritingPromptById } from "@/lib/content/writing";
 import { createServerSupabaseClient, getAuthenticatedUser } from "@/lib/supabase/server";
@@ -182,7 +182,12 @@ export default async function WritingPromptPage({
         </aside>
       </div>
 
-      <ModelAnswerPanel promptId={prompt.id} />
+      <WritingAttemptEditor
+        promptId={prompt.id}
+        minWords={prompt.minWords}
+        maxWords={prompt.maxWords}
+        signedIn={Boolean(user)}
+      />
     </div>
   );
 }
