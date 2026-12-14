@@ -28,6 +28,8 @@ export interface AttemptQuestionRecord {
   explanationEn: string;
   distractorExplanations: Record<string, string> | null;
   vocabulary: VocabularyEntry[] | null;
+  /** Task D: a published question flagged `is_unique` gates the whole test. */
+  isUnique: boolean;
 }
 
 export interface AttemptTestRecord {
@@ -127,4 +129,8 @@ export interface AttemptStore {
     userId: string,
     options: AttemptListOptions,
   ): Promise<AttemptListPage>;
+  /**
+   * Task D: server-side entitlement check against `profiles.has_unique_bank`.
+   */
+  hasActiveEntitlement(userId: string, productId: string): Promise<boolean>;
 }

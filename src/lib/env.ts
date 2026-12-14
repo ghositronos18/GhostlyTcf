@@ -9,6 +9,8 @@ export function isPlaceholderValue(value: string | undefined | null): boolean {
   if (!value) return true;
   const normalized = value.trim().toLowerCase();
   if (!normalized) return true;
+  // Spec placeholders are written as `[NAME]`; never treat them as real values.
+  if (normalized.startsWith("[") && normalized.endsWith("]")) return true;
   return PLACEHOLDER_MARKERS.some((marker) => normalized.includes(marker));
 }
 

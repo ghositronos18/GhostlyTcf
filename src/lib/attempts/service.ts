@@ -28,6 +28,13 @@ import type {
  *  - completion requires every question to be answered.
  */
 
+/**
+ * Task D: the single product that unlocks Unique Questions. Kept as a literal
+ * so the attempt service stays independent of the payments module (and can be
+ * unit-tested without server-only payment config).
+ */
+export const UNIQUE_QUESTIONS_PRODUCT_ID = "unique_bank_unlock";
+
 export class AttemptError extends Error {
   readonly status: number;
   readonly code: string;
@@ -169,6 +176,33 @@ async function requireTest(
   return test;
 }
 
+/**
+ * Task D test-level gate (spec §12). A test is locked when any *published*
+ * question row carries `is_unique = true`; `findPublishedTest` already filters
+ * to published questions and loads the real `is_unique` column, so a
+ * client-supplied flag can never influence this decision. Only `has_unique_bank`
+ * in `profiles` grants access.
+ */
+async function requireUniqueQuestionAccess(
+  store: AttemptStore,
+  userId: string,
+  test: AttemptTestRecord,
+): Promise<void> {
+  if (!test.questions.some((question) => question.isUnique)) return;
+
+  const unlocked = await store.hasActiveEntitlement(
+    userId,
+    UNIQUE_QUESTIONS_PRODUCT_ID,
+  );
+  if (!unlocked) {
+    throw new AttemptError(
+      402,
+      "unique_questions_locked",
+      "Unlock Unique Questions to access this test.",
+    );
+  }
+}
+
 export interface StartAttemptInput {
   userId: string;
   testId: string;
@@ -189,6 +223,8 @@ export async function startAttempt(
       "This test has no playable questions.",
     );
   }
+
+  await requireUniqueQuestionAccess(store, input.userId, test);
 
   // Resume instead of stacking duplicate open attempts for the same test.
   const open = await store.findOpenAttempt(
@@ -223,6 +259,7 @@ export async function getAttemptView(
     throw new AttemptError(404, "attempt_not_found", "Attempt not found.");
   }
   const test = await requireTest(store, attempt);
+  await requireUniqueQuestionAccess(store, input.userId, test);
   return buildView(attempt, test, false);
 }
 
@@ -250,6 +287,7 @@ export async function submitAnswer(
   }
 
   const test = await requireTest(store, attempt);
+  await requireUniqueQuestionAccess(store, input.userId, test);
   const question = test.questions.find((entry) => entry.id === input.questionId);
   if (!question) {
     throw new AttemptError(
@@ -324,6 +362,7 @@ export async function completeAttempt(
   }
 
   const test = await requireTest(store, attempt);
+  await requireUniqueQuestionAccess(store, input.userId, test);
 
   // Completing twice is idempotent: return the stored result, do not recompute.
   if (attempt.status === "completed") {

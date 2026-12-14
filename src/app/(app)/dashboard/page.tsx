@@ -15,6 +15,8 @@ import {
   ModuleProgressCard,
   WritingProgressCard,
 } from "@/components/progress/ProgressCards";
+import { DashboardBillingSection } from "@/components/payments/DashboardBillingSection";
+import { SERVER_PAYMENT_CATALOG } from "@/lib/payments-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,10 @@ export default async function DashboardOverviewPage() {
     }),
     getProgressSummary(user?.id ?? null),
   ]);
+
+  const nextExpiryLabel = data.userSummary.nextExpiry
+    ? `Next expiry: ${new Date(data.userSummary.nextExpiry).toLocaleDateString()}`
+    : "No active batch";
 
   return (
     <div className="space-y-8">
@@ -54,13 +60,21 @@ export default async function DashboardOverviewPage() {
         <StatTile label="Saved Bookmarks" value={String(data.userSummary.bookmarkCount)} />
         <StatTile
           label="Unique Questions"
-          value={data.userSummary.hasUniqueUnlock ? "Unlocked" : "3 / Level Free"}
+          value={data.userSummary.hasUniqueUnlock ? "Unlocked" : "Locked"}
+          hint="Lifetime, once unlocked."
         />
         <StatTile
           label="AI Speaking Credits"
           value={`${data.userSummary.aiCreditBalance} credits`}
+          hint={nextExpiryLabel}
         />
       </div>
+
+      {/* Flutterwave Verification Banner + Checkout */}
+      <DashboardBillingSection
+        products={SERVER_PAYMENT_CATALOG}
+        hasUniqueBank={data.userSummary.hasUniqueUnlock}
+      />
 
       {/* Module Cards */}
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -91,18 +105,18 @@ export default async function DashboardOverviewPage() {
         <ModuleCard
           href="/dashboard/unique"
           icon={<Layers className="h-5 w-5 text-amber-400" />}
-          badge={data.userSummary.hasUniqueUnlock ? "UNLOCKED" : "3,000 XAF"}
+          badge={data.userSummary.hasUniqueUnlock ? "UNLOCKED" : "8,000 XAF"}
           title="Unique Questions"
           meta={`${data.counts.uniqueQuestions} deduplicated items`}
-          description="Drill non-repeated questions filtered by CEFR level (A1–C2). 3 free previews per level."
+          description="Lifetime, once unlocked. Drill non-repeated questions filtered by CEFR level (A1–C2)."
         />
         <ModuleCard
           href="/dashboard/speaking"
           icon={<Mic className="h-5 w-5 text-amber-400" />}
-          badge="PREPAID CREDITS"
+          badge={`${data.userSummary.aiCreditBalance} CREDITS`}
           title="AI Speaking Tutor"
           meta={`${data.counts.speakingPrompts} prompts · Tâche 1, 2 & 3`}
-          description="Timed microphone simulator with structured AI feedback on fluency, grammar, and vocabulary."
+          description="Buy more, last longer — credits expire 12 months after purchase, buying more extends time."
         />
       </div>
 
@@ -188,13 +202,24 @@ export default async function DashboardOverviewPage() {
   );
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
+function StatTile({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
       <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
         {label}
       </p>
       <p className="mt-1.5 text-xl font-semibold">{value}</p>
+      {hint ? (
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">{hint}</p>
+      ) : null}
     </div>
   );
 }

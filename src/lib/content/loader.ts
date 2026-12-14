@@ -16,10 +16,10 @@ import {
 const FALLBACK_PRODUCTS: PublicProductSummary[] = [
   {
     code: "unique_bank_unlock",
-    name: "Unique Questions — Permanent Unlock",
+    name: "Unique Questions — Lifetime Unlock",
     description:
-      "Permanent one-time unlock for the deduplicated, CEFR-filtered (A1–C2) Listening & Reading bank.",
-    amountMinor: 3000,
+      "Lifetime, once unlocked. Access the deduplicated, CEFR-filtered (A1–C2) Listening & Reading bank.",
+    amountMinor: 8000,
     currency: "XAF",
     productType: "entitlement",
     quantity: null,
@@ -27,8 +27,9 @@ const FALLBACK_PRODUCTS: PublicProductSummary[] = [
   {
     code: "ai_token_pack_5",
     name: "AI Speaking Pack (5 Credits)",
-    description: "5 prepaid AI Speaking evaluations for Tâche 1, 2, or 3.",
-    amountMinor: 1000,
+    description:
+      "Buy more, last longer — credits expire 12 months after purchase, buying more extends time.",
+    amountMinor: 2500,
     currency: "XAF",
     productType: "ai_credits",
     quantity: 5,
@@ -36,8 +37,9 @@ const FALLBACK_PRODUCTS: PublicProductSummary[] = [
   {
     code: "ai_token_pack_15",
     name: "AI Speaking Pack (15 Credits)",
-    description: "15 prepaid AI Speaking evaluations for Tâche 1, 2, or 3.",
-    amountMinor: 2500,
+    description:
+      "Buy more, last longer — credits expire 12 months after purchase, buying more extends time.",
+    amountMinor: 6500,
     currency: "XAF",
     productType: "ai_credits",
     quantity: 15,
@@ -314,6 +316,8 @@ export async function getDashboardOverviewData(params: {
       userSummary: {
         email: params.userEmail ?? "local-preview@ghostlytcf.dev",
         aiCreditBalance: 0,
+        nextExpiry: null,
+        activeBatches: [],
         hasUniqueUnlock: false,
         completedAttempts: 0,
         bookmarkCount: 0,
@@ -328,6 +332,8 @@ export async function getDashboardOverviewData(params: {
 
   let featuredTests: PublicTestSummary[] = [];
   let aiCreditBalance = 0;
+  let nextExpiry: string | null = null;
+  let activeBatches: DashboardOverviewData["userSummary"]["activeBatches"] = [];
   let hasUniqueUnlock = false;
   let completedAttempts = 0;
   let bookmarkCount = 0;
@@ -358,20 +364,22 @@ export async function getDashboardOverviewData(params: {
     }
 
     if (params.userId) {
-      const [balanceRes, entitlementRes, attemptsRes, bookmarksRes] =
+      const nowIso = new Date().toISOString();
+      const [profileRes, batchesRes, attemptsRes, bookmarksRes] =
         await Promise.all([
           admin
-            .from("ai_credit_balances")
-            .select("balance")
-            .eq("user_id", params.userId)
+            .from("profiles")
+            .select("speaking_credits_cached, has_unique_bank")
+            .eq("id", params.userId)
             .maybeSingle(),
           admin
-            .from("entitlements")
-            .select("id")
+            .from("credit_batches")
+            .select("id, credits_remaining, expires_at")
             .eq("user_id", params.userId)
-            .eq("entitlement_code", "unique_bank_unlock")
-            .is("revoked_at", null)
-            .maybeSingle(),
+            .eq("status", "active")
+            .gt("expires_at", nowIso)
+            .gt("credits_remaining", 0)
+            .order("expires_at", { ascending: true }),
           admin
             .from("test_attempts")
             .select("id", { count: "exact", head: true })
@@ -383,8 +391,14 @@ export async function getDashboardOverviewData(params: {
             .eq("user_id", params.userId),
         ]);
 
-      aiCreditBalance = balanceRes.data?.balance ?? 0;
-      hasUniqueUnlock = Boolean(entitlementRes.data);
+      activeBatches = (batchesRes.data ?? []).map((b) => ({
+        id: String(b.id),
+        creditsRemaining: Number(b.credits_remaining ?? 0),
+        expiresAt: String(b.expires_at),
+      }));
+      nextExpiry = activeBatches[0]?.expiresAt ?? null;
+      aiCreditBalance = profileRes.data?.speaking_credits_cached ?? 0;
+      hasUniqueUnlock = Boolean(profileRes.data?.has_unique_bank);
       completedAttempts = attemptsRes.count ?? 0;
       bookmarkCount = bookmarksRes.count ?? 0;
     }
@@ -402,6 +416,8 @@ export async function getDashboardOverviewData(params: {
     userSummary: {
       email: params.userEmail ?? null,
       aiCreditBalance,
+      nextExpiry,
+      activeBatches,
       hasUniqueUnlock,
       completedAttempts,
       bookmarkCount,

@@ -1,11 +1,43 @@
-import { ModulePlaceholder } from "@/components/dashboard/ModulePlaceholder";
+import { getDashboardOverviewData } from "@/lib/content/loader";
+import { getPublishedSpeakingPrompts } from "@/lib/content/speaking";
+import { SERVER_PAYMENT_CATALOG } from "@/lib/payments-catalog";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { SpeakingEvaluator } from "@/components/speaking/SpeakingEvaluator";
 
-export default function SpeakingStubPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SpeakingPage() {
+  const { user } = await getAuthenticatedUser();
+  const [overview, speaking] = await Promise.all([
+    getDashboardOverviewData({
+      userId: user?.id ?? null,
+      userEmail: user?.email ?? null,
+    }),
+    getPublishedSpeakingPrompts(),
+  ]);
+
   return (
-    <ModulePlaceholder
-      title="AI Speaking Simulator"
-      phaseLabel="Phase 6"
-      description="Browser MediaRecorder simulator for Tâche 1, 2 & 3 with atomic prepaid credit reservation and structured Gemini evaluation will be built in Phase 6."
-    />
+    <div className="space-y-6">
+      <div>
+        <p className="font-mono text-xs uppercase tracking-wider text-amber-400">
+          AI Speaking · Gemini Evaluation
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold">
+          AI Speaking Tutor
+        </h1>
+        <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          Buy more, last longer — credits expire 12 months after purchase,
+          buying more extends time.
+        </p>
+      </div>
+
+      <SpeakingEvaluator
+        prompts={speaking.prompts}
+        initialCredits={overview.userSummary.aiCreditBalance}
+        initialNextExpiry={overview.userSummary.nextExpiry}
+        hasUniqueBank={overview.userSummary.hasUniqueUnlock}
+        products={SERVER_PAYMENT_CATALOG}
+      />
+    </div>
   );
 }

@@ -28,7 +28,7 @@ const ATTEMPT_COLUMNS =
   "id, user_id, module, test_id, content_version, status, score, total_questions, cefr_estimate, answers, completed_at, created_at, updated_at";
 
 const QUESTION_COLUMNS =
-  "id, question_number, cefr_level, prompt_text, options_json, passage_text, audio_object_key, correct_option_id, transcript_fr, translation_en, key_sentence, explanation_en, distractor_explanations, vocabulary_json";
+  "id, question_number, cefr_level, prompt_text, options_json, passage_text, audio_object_key, correct_option_id, transcript_fr, translation_en, key_sentence, explanation_en, distractor_explanations, vocabulary_json, is_unique";
 
 function storageError(): AttemptError {
   return new AttemptError(
@@ -126,6 +126,7 @@ function mapQuestionRow(row: Record<string, unknown>): AttemptQuestionRecord {
           return term && meaning ? [{ term, meaning }] : [];
         })
       : null,
+    isUnique: row.is_unique === true,
   };
 }
 
@@ -301,6 +302,18 @@ export function createSupabaseAttemptStore(
         attempts: ((data ?? []) as Record<string, unknown>[]).map(mapAttemptRow),
         total: count ?? 0,
       };
+    },
+
+    async hasActiveEntitlement(userId, productId) {
+      if (productId !== "unique_bank_unlock") return false;
+      const { data, error } = await admin
+        .from("profiles")
+        .select("has_unique_bank")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (error) throw storageError();
+      return Boolean(data?.has_unique_bank);
     },
   };
 }

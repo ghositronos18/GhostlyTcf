@@ -177,6 +177,12 @@ export interface PublicProductSummary {
   quantity: number | null;
 }
 
+export interface ActiveCreditBatchSummary {
+  id: string;
+  creditsRemaining: number;
+  expiresAt: string;
+}
+
 export interface DashboardOverviewData {
   dataSource: "supabase" | "local_json_fallback";
   contentVersion: string;
@@ -192,6 +198,8 @@ export interface DashboardOverviewData {
   userSummary: {
     email: string | null;
     aiCreditBalance: number;
+    nextExpiry: string | null;
+    activeBatches: ActiveCreditBatchSummary[];
     hasUniqueUnlock: boolean;
     completedAttempts: number;
     bookmarkCount: number;
