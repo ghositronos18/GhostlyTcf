@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   speaking_credits_cached INT NOT NULL DEFAULT 0 CHECK (speaking_credits_cached >= 0),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Fix: profiles may already exist from auth work without the Task D columns.
+-- CREATE TABLE IF NOT EXISTS skips in that case, so add the columns explicitly.
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS has_unique_bank BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS speaking_credits_cached INT NOT NULL DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 -- payment_intents: pending-first source of truth
 CREATE TABLE IF NOT EXISTS public.payment_intents (
@@ -141,7 +146,9 @@ CREATE TABLE IF NOT EXISTS public.test_attempts (
   test_id TEXT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-
+-- Fix: test_attempts already exists from Attempts work without is_unique.
+-- CREATE TABLE IF NOT EXISTS skips in that case, so add the column explicitly.
+ALTER TABLE public.test_attempts ADD COLUMN IF NOT EXISTS is_unique BOOLEAN NOT NULL DEFAULT FALSE;
 -- ============ INDEXES ============
 CREATE UNIQUE INDEX IF NOT EXISTS ux_pending_intent ON public.payment_intents (user_id, product_id) WHERE status = 'pending';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_flw_transaction_id ON public.payment_intents (flw_transaction_id) WHERE flw_transaction_id IS NOT NULL;
