@@ -312,8 +312,8 @@ export function SpeakingEvaluator({
             {credits}
           </p>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Buy more, last longer — credits expire 12 months after purchase,
-            buying more extends time.
+            Credits expire 12 months after purchase. New packs add a new batch
+            and do not extend existing credits.
           </p>
         </div>
 

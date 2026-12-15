@@ -49,10 +49,13 @@ export async function POST(req: NextRequest) {
       processing_status: "claimed", claimed_at: new Date().toISOString(), claimed_by: "webhook-worker-1", retry_count: 0,
     }).select().single();
 
+    let eventId: string | null = claimed?.id ?? null;
+
     if (claimErr) {
       // Duplicate — check existing
       const { data: existing } = await supabaseAdmin.from("flutterwave_webhook_events").select("*").eq("flutterwave_transaction_id", txId).eq("event", event).maybeSingle();
       if (!existing) return NextResponse.json({ status: "retry" }, { status: 500 });
+      eventId = existing.id;
       if (existing.processing_status === "processed") return NextResponse.json({ status: "duplicate" }, { status: 200 });
       if (existing.processing_status === "rejected") return NextResponse.json({ status: "duplicate_rejected" }, { status: 200 });
       if (existing.processing_status === "claimed") {
@@ -74,7 +77,6 @@ export async function POST(req: NextRequest) {
         await supabaseAdmin.from("flutterwave_webhook_events").update({ processing_status: "claimed", claimed_at: new Date().toISOString() }).eq("id", existing.id);
       }
     }
-    const eventId = claimed?.id ?? null;
 
     // Lookup intent
     const { data: intent } = await supabaseAdmin.from("payment_intents").select("*").eq("tx_ref", txRef).maybeSingle();
@@ -97,7 +99,7 @@ export async function POST(req: NextRequest) {
     // Verify by ID (primary)
     const verified = await flwVerifyById(txId);
     if (!verified) {
-      if (eventId) await supabaseAdmin.from("flutterwave_webhook_events").update({ processing_status: "failed", retry_count: 1 }).eq("id", eventId);
+      if (eventId) await supabaseAdmin.from("flutterwave_webhook_events").update({ processing_status: "failed" }).eq("id", eventId);
       return NextResponse.json({ error: "Verify failed" }, { status: 500 });
     }
     if (verified.status !== "successful" || verified.tx_ref !== txRef) {

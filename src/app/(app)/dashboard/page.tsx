@@ -116,7 +116,7 @@ export default async function DashboardOverviewPage() {
           badge={`${data.userSummary.aiCreditBalance} CREDITS`}
           title="AI Speaking Tutor"
           meta={`${data.counts.speakingPrompts} prompts · Tâche 1, 2 & 3`}
-          description="Buy more, last longer — credits expire 12 months after purchase, buying more extends time."
+          description="Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits."
         />
       </div>
 

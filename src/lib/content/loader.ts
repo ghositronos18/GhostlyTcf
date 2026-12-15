@@ -28,7 +28,7 @@ const FALLBACK_PRODUCTS: PublicProductSummary[] = [
     code: "ai_token_pack_5",
     name: "AI Speaking Pack (5 Credits)",
     description:
-      "Buy more, last longer — credits expire 12 months after purchase, buying more extends time.",
+      "Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits.",
     amountMinor: 2500,
     currency: "XAF",
     productType: "ai_credits",
@@ -38,7 +38,7 @@ const FALLBACK_PRODUCTS: PublicProductSummary[] = [
     code: "ai_token_pack_15",
     name: "AI Speaking Pack (15 Credits)",
     description:
-      "Buy more, last longer — credits expire 12 months after purchase, buying more extends time.",
+      "Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits.",
     amountMinor: 6500,
     currency: "XAF",
     productType: "ai_credits",

@@ -26,8 +26,8 @@ export default async function SpeakingPage() {
           AI Speaking Tutor
         </h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-          Buy more, last longer — credits expire 12 months after purchase,
-          buying more extends time.
+          Credits expire 12 months after purchase. New packs add a new batch
+          and do not extend existing credits.
         </p>
       </div>
 

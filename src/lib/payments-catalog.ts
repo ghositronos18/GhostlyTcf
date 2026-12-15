@@ -36,7 +36,7 @@ export const SERVER_PAYMENT_CATALOG: readonly CatalogProduct[] = [
     id: "ai_token_pack_5",
     name: "AI Speaking Pack — 5 Credits",
     tagline:
-      "Buy more, last longer — credits expire 12 months after purchase, buying more extends time.",
+      "Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits.",
     description: "5 prepaid AI Speaking evaluations for Tâche 1, 2, or 3.",
     credits: 5,
     unlocksUnique: false,
@@ -46,7 +46,7 @@ export const SERVER_PAYMENT_CATALOG: readonly CatalogProduct[] = [
     id: "ai_token_pack_15",
     name: "AI Speaking Pack — 15 Credits",
     tagline:
-      "Buy more, last longer — credits expire 12 months after purchase, buying more extends time.",
+      "Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits.",
     description: "15 prepaid AI Speaking evaluations for Tâche 1, 2, or 3.",
     credits: 15,
     unlocksUnique: false,
