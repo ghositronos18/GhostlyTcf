@@ -1,5 +1,5 @@
 # GhostlyTCF — HANDOFF
-Last updated: 2026-12-15 (after DeepSeek Task D review — comparison + decisions)
+Last updated: 2026-12-16 (Vercel 12-17s failures root-caused to `package.json`/`package-lock.json` desync; manifest aligned in one commit. Awaiting redeploy Success.)
 
 ## Project snapshot
 - GhostlyTCF / Ghostly TCF — TCF Canada exam prep, Next.js PWA (installable web app), English + French.
@@ -87,6 +87,10 @@ Last updated: 2026-12-15 (after DeepSeek Task D review — comparison + decision
 - 1.5 copy: replaced all `"Buy more, last longer — credits expire 12 months after purchase, buying more extends time."` with `"Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits."` in `payments-catalog.ts:39,49`, `loader.ts:31,41`, `SpeakingEvaluator.tsx:315-316`, `dashboard/page.tsx:119`, `dashboard/speaking/page.tsx:29-30`. Grep old tagline in `src/`: 0 matches. Prices/credits/logic unchanged.
 - 1.6 `.env.example`: `SUPABASE_SECRET_KEY=sb_secret_placeholder` -> `SUPABASE_SERVICE_ROLE_KEY=[SUPABASE_SERVICE_ROLE_KEY]`, `APP_URL` -> `APP_ORIGIN=http://localhost:3000` + comment `Production: APP_ORIGIN=https://ghostly-tcf.vercel.app (NO trailing slash)`, `FLW_SECRET_KEY=` -> `[FLW_SECRET_KEY]`, `FLW_WEBHOOK_SECRET_HASH=` -> `FLW_WEBHOOK_HASH=[FLW_WEBHOOK_HASH]`, `GEMINI_API_KEY=` -> `[GEMINI_API_KEY]`. Left `GEMINI_MODEL` + all routes unchanged.
 - NOT touched: 1.3 stale-claim, 1.4 expired/late_payment, evaluate/route.ts, RPCs, migration, prices, GEMINI_MODEL, lint files in 1.8.
+- Pushed: `1cf0fcb` -> `origin/main`. Handoff updated + committed as `304ba42`, pushed to `origin/main`.
+- Production health check: `https://ghostly-tcf.vercel.app/api/health` -> `ok: true`, `mode: "supabase"`, `dbConnected: true`.
+- IMPORTANT — GET /api/webhooks/flutterwave -> 404 is EXPECTED, NOT a bug. Webhook route implements POST only. Opening it in a browser sends GET, Next.js App Router returns 404 when no GET handler exists. Flutterwave sends POST, not GET. Do NOT test webhook by browsing to it. Test with POST (see Step 1 below). POST returning 404 would be a real problem (route missing / deploy stale). GET 404 is correct.
+- Env status reported 2026-12-15 (names only, values never read/printed): Local `.env.local` — `FLW_SECRET_KEY` MISSING, `FLW_WEBHOOK_HASH` MISSING, `GEMINI_API_KEY` MISSING, `APP_ORIGIN` MISSING, `SUPABASE_SERVICE_ROLE_KEY` MISSING but `SUPABASE_SECRET_KEY` fallback SET, `NEXT_PUBLIC_SUPABASE_URL` SET, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` SET. Vercel env NOT verified — Vercel MCP returned 403 forbidden for scope `epoh-james-projects`. Do NOT treat Vercel env as verified.
 - Verification after fix: typecheck PASSED, build PASSED (incl. `/api/webhooks/flutterwave`), tests PASSED (27 files, 269 tests), eslint exit 1 still **7 errors / 2 warnings**, no new errors. Lint does NOT pass.
 
 ## DEEPSEEK REVIEW 2026-12-15 — COMPARISON + DECISIONS (do not re-litigate, apply decisions below)
@@ -117,13 +121,50 @@ DeepSeek reviewed without editing files. Fix list only. My comparison:
 - Still placeholders: `[BUSINESS_COUNTRY]`, `[SUPPORT_EMAIL]`
 - `APP_ORIGIN` must have NO trailing slash. `APP_ORIGIN=https://ghostly-tcf.vercel.app` (prod) / `http://localhost:3000` (local). Checkout does `${appOrigin}/dashboard` — trailing slash gives `//dashboard`.
 
+## BLOCKER — Vercel: ALL 4 recent Production deployments FAILED in 12-17s (2026-12-15)
+
+### ROOT CAUSE (2026-12-16, evidence-based): `package.json` out of sync with `package-lock.json` — install stage dies in seconds
+
+- `package.json` (as committed in `dc3dd38` … `304ba42`) declared `"stripe": "^23.3.0"` and did **NOT** declare `@google/genai`, while `package-lock.json` root deps declare `@google/genai ^3.9.0` and contain **no** `stripe`. `src/app/api/speaking/evaluate/route.ts` imports `@google/genai`, so the two manifests describe different dependency trees.
+- Why local passes and Vercel fails: local `node_modules` still has `@google/genai` from an earlier install and `npm run build` never re-resolves the tree; a clean CI/Vercel install validates the manifest pair first. Reproduced in a clean temp copy (`npm ci`, no `node_modules`):
+  - `npm error code EUSAGE`
+  - ``npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync``
+  - `npm error Missing: stripe@23.3.0 from lock file`
+  - exit code 1, fails in seconds — matching the observed 12-17s failure, incl. the docs-only `304ba42`.
+- Secondary risk (not the cause of the 12-17s failure, watch if a redeploy still fails): `package.json` sets `"packageManager": "npm@12.2.1"`, outside the npm 8-11 range Vercel documents; `.nvmrc` = `24` vs `engines.node` `>=22 <27`.
+- NOTE: the build log supplied on 2026-12-16 was the literal placeholder `[PASTE BUILD LOG HERE]`, so the lines above are the locally reproduced error, not a Vercel quote. Confirm against the real log before closing this blocker.
+- FIX APPLIED (one commit, manifest alignment only): remove `stripe` from `package.json` dependencies (no `stripe` import remains in `src/`), add `"@google/genai": "^3.9.0"`. No route, price, RPC, migration, model (`gemini-2.5-flash`), or live-mode change. After the fix `npm ci --dry-run` on the cleaned manifest pair exits 0.
+
+### Original failure evidence (kept for audit)
+- Deployments list (screenshot 2026-12-15):
+  - 304ba42 "Update handoff after Task D approved fixes (1cf0fcb)" — Error, 12s, 8h ago
+  - 1cf0fcb "Task D fixes: webhook re-claim eventId, retry count, credit copy, env example" — Error, 15s, 8h ago
+  - 333d63c "Fix Task D migration: add is_unique to existing test_attempts..." — Error, 12s, 21h ago
+  - dcdd38 "Task D v1.5.6 Flutterwave + Stripe removed" — Error, 17s, 22h ago
+- PROOF it is NOT 1cf0fcb code: 304ba42 is DOCS-ONLY (handoff md only) and still fails in 12s. Docs cannot break `npm run build`. All 4 fail in 12-17s — Next.js build normally takes far longer, so failure is EARLY (install / env validation / platform config), not a late TS/route error.
+- CONSEQUENCE: Production is still serving a PRE-dcdd38 build. Task D routes (checkout / verify / webhooks/flutterwave / speaking/evaluate) are NOT live on production yet. The earlier GET /api/webhooks/flutterwave 404 is therefore expected twice over: GET is not implemented AND the route is not deployed yet. Do NOT conclude webhook is broken from production 404 until a deployment succeeds.
+- Local verification for same commits passed: typecheck, build, 269 tests. Do NOT revert 1cf0fcb / dcdd38 / 333d63c.
+- Next: redeploy the manifest-alignment commit. If it still fails, open that deployment -> Build Logs -> copy the FIRST red error block (file + line + message, no secrets) — that is the remaining root cause. Do NOT redeploy blindly without a log; same env fails the same way. `.env.example` is NOT read by Vercel build.
+
+### Vercel steps for the owner (exact order)
+1. Verify the manifest commit is on the branch Vercel builds (`main`), then Deployments -> latest -> **Redeploy** -> uncheck **Use existing Build Cache**.
+2. Success criteria: deployment state **Ready/Success** (not Error), build log shows `Compiled successfully`, and the route table lists `ƒ /api/webhooks/flutterwave`.
+3. Environment variables (Production + Preview, Test Mode values only — placeholders, never real keys in git):
+   - `FLW_SECRET_KEY=[FLW_SECRET_KEY]` (Flutterwave Test secret key)
+   - `FLW_WEBHOOK_HASH=[FLW_WEBHOOK_HASH]` (Flutterwave Test secret hash — NOT `FLW_WEBHOOK_SECRET_HASH`)
+   - `GEMINI_API_KEY=[GEMINI_API_KEY]`
+   - `APP_ORIGIN=https://ghostly-tcf.vercel.app` (NO trailing slash)
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+4. Any env change requires another Redeploy before testing.
+5. Confirm `GET https://ghostly-tcf.vercel.app/api/health` -> `ok: true`.
+
 ## OPEN — Task D fixes to apply
 - Approved fixes DONE in 1cf0fcb (see above). Do NOT re-apply.
 - Still HOLD: 1.3 stale-claim recovery, 1.4 expired/late_payment — need spec decision. 1.8 lint pre-existing — separate commit later. 1.9 GEMINI_MODEL — doc only.
 
 ## OPEN — Task D manual test-mode checklist (ADOPT DeepSeek corrected checklist, test mode only, in run order)
 - Step 0 Preflight: `.env.local` + Vercel have `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH` (not SECRET_HASH), `GEMINI_API_KEY`, `APP_ORIGIN` no trailing slash, Supabase keys. Flutterwave Test Mode webhook URL = `/api/webhooks/flutterwave`. Redeploy after env changes.
-- Step 1 Webhook auth negative: missing/wrong `verif-hash` -> 401, no new row, no state change.
+- Step 1 Webhook auth negative: POST (NOT browser GET) to `/api/webhooks/flutterwave` with missing/wrong `verif-hash` -> 401, no new row, no state change. If POST returns 500 `Webhook not configured`, `FLW_WEBHOOK_HASH` is missing in Vercel (not a signature bug). If POST returns 404, deploy is stale / route missing.
 - Step 2 Checkout validation + locked prices: unauth 401, unknown product/currency 400, invalid XAF phone/network 400, already-unlocked Unique Bank 409, confirm locked amounts for all product x currency.
 - Step 3 XAF MTN pending -> Orange after 30s: pending + txRef + flwRef, `flw_transaction_id IS NULL`, expiry ~60min. Retry <30s -> same txRef, no new intent. Wait >=30s, retry Orange -> old marked `expired` + `completed_at`, new pending tx_ref, no 60-min lockout. Also test old-success -> `completed` on old txRef, `fraud_flagged` -> 402 no new intent.
 - Step 4 Hosted checkout (USD/EUR/CAD or XAF without phone) -> redirect -> verify -> completed. Banner idle -> verifying (poll verify every 3s) -> completed, stops. Delayed after 60s. Cancelled != failed. Verify fraud_flagged / expired / late_payment mapping — record observed vs simulated. See 1.4: late_payment only reachable before expire_pending_intents runs; do NOT mark late_payment pass until spec decided.
