@@ -1,103 +1,148 @@
-# GhostlyTCF — HANDOFF FOR NEXT AI
+# GhostlyTCF — HANDOFF
+Last updated: 2026-12-15 (after DeepSeek Task D review — comparison + decisions)
 
-**Purpose:** If this session hits a free-plan limit, the next AI continues from here. Do NOT re-ask questions already answered in this file. Read this file first, then continue the open task.
+## Project snapshot
+- GhostlyTCF / Ghostly TCF — TCF Canada exam prep, Next.js PWA (installable web app), English + French.
+- Independent practice platform, NOT affiliated with France Éducation international. Original questions only. All Rights Reserved licence.
+- Deployed: https://ghostly-tcf.vercel.app/
+- GitHub: ghositronos18/GhostlyTcf — branch `main`
+- Local: C:\Users\Yeuh1\Documents\GhostlyTcf
+- Budget: $0. Free-tier tools/agents only. Latest stable only. No deprecated APIs.
 
-**Rule going forward:** At the end of EVERY session, the agent MUST leave an updated copy of this handoff file. Update `Last updated`, `Current task`, `Decisions log`, and `Next steps`. Never end a session without it.
+## Standing rules — do not break
+- Never run `supabase db push`. SQL Editor only for migrations.
+- Migrations: additive only.
+- Never commit: MP3s, script1.txt, script2.txt, `.env.local`, secrets / keys / tokens.
+- Never paste keys, `.env.local`, Gmail, passwords, tokens in chat. Use placeholders:
+  `[FLW_SECRET_KEY]`, `[FLW_WEBHOOK_HASH]`, `[GEMINI_API_KEY]`, `[APP_ORIGIN]`, `[BUSINESS_COUNTRY]`, `[SUPPORT_EMAIL]`
+- Core Listening, Reading, Writing stay free. No subscriptions unless a new spec locks it.
+- Every session must leave an updated handoff md file for the next AI.
+- PowerShell: use quoted paths for `src/app/(app)/...`. Use `git --no-pager` on Windows.
+- Review workflow: two separate reviews to compare and approve (Meta AI + Claude Desktop / DeepSeek). For legal/professional files: be harsh, do NOT rewrite files, give fix lists only and quote the exact line being criticised.
+- For Gemini / DeepSeek on free plan: fuse into one prompt, list only exact files to attach.
+- Spec authority: v1.5.5 + v1.5.6 Patch = final. Where they conflict, v1.5.6 wins. Migration + 4 route files are AUTHORITATIVE — place verbatim, do not regenerate from scratch, do not change RPC names or logic.
 
-**Last updated:** 2026-12-15 (Europe/Istanbul)
-**Project:** GhostlyTCF — TCF Canada exam prep
+## DONE — Task A: Listening audio
+- 2 questions: q-list-01-01 (A2 point relais), q-list-01-02 (B1 réunion déplacée)
+- Bucket `listening-audio` PRIVATE, MP3 only, 5 MB max
+- MP3s: 50,976 bytes and 57,456 bytes
+- Keys: `listening/q-list-01-01-2026.12.07-starter.mp3`, `listening/q-list-01-02-2026.12.07-starter.mp3`
+- Both published via admin. Q1, Q2, review playback OK.
+- Commit: 30c1690, pushed. Migration 009 applied.
 
----
+## DONE — Task C: Writing prompt library
+- Prompts: wr-t1-sample-01, wr-t2-sample-01, wr-t3-sample-01, version `2026.12.07-starter`, published, all `is_guest_preview = true`
+- Writing lives in `writing_prompts`, NOT `questions`. Prompt library only in MVP.
 
-## 1. Project Basics
+## DONE — Writing Attempts
+- One submitted attempt per prompt per version.
+- Model answer gated until submit, labelled learning example.
+- Progress: Submitted 1 of 3 verified live.
+- Commit: ce1fc0a, pushed. Migration applied. Draft / submit / gated model answer / progress verified.
 
-- **What:** TCF Canada prep, Next.js PWA (installable web app), English + French, independent practice platform, NOT affiliated with France Éducation international, original questions only, All Rights Reserved licence.
-- **Deployed:** https://ghostly-tcf.vercel.app/
-- **GitHub:** ghositronos18/GhostlyTcf
-- **Local path:** `C:\Users\Yeuh1\Documents\GhostlyTcf`
-- **Stack:** Next.js, Supabase, Vercel. Keep every technology/stack up to date. No deprecated APIs. Latest stable only.
-- **Budget:** $0. Free agents/tools only. Free plans only. Never propose paid tools.
-- **PRD priority order:** Task D v1.5.6 + AI Speaking Evaluate implemented in codebase (pending SQL migration & live test-mode verification).
+## DONE — Task D: Payments (Flutterwave) v1.5.6 — SPEC APPROVED, DO NOT RE-ASK
+- User approved: v1.5.6 + prices. Do NOT ask again.
+- Stripe abandoned / fully removed. Flutterwave only.
+- 3 products, 4 currencies.
+- Unique Bank: lifetime. AI packs: credits with 12-month per-batch expiry, FIFO, buying does NOT extend old batches. Credits finish by use OR expiry.
+- AI packs are AI Speaking credits.
 
-## 2. SECRETS RULE — ALWAYS ON, even if user forgets to paste it
+### Task D prices (LOCKED — do not change)
+| Product | XAF | USD | EUR | CAD |
+|---|---|---|---|---|
+| unique_bank_unlock | 8000 | 14 | 13 | 19 |
+| ai_token_pack_5 | 2500 | 5 | 5 | 7 |
+| ai_token_pack_15 | 6500 | 12 | 11 | 16 |
 
-- NEVER ask for or paste: `ADMIN_EMAILS`, service keys, publishable keys, `.env.local`, personal Gmail, admin Gmail, passwords, tokens.
-- Use placeholders ONLY: `[ADMIN_EMAIL]`, `[SERVICE_KEY]`, `[SUPABASE_SERVICE_ROLE_KEY]`, `[FLW_SECRET_KEY]`, `[FLW_WEBHOOK_HASH]`, `[GEMINI_API_KEY]`, `[SUPPORT_EMAIL]`, `[APP_ORIGIN]`.
-- If a secret is pasted, tell user to rotate it, do NOT repeat it.
-- Never commit `.env.local`. Never expose secrets via `NEXT_PUBLIC_`.
-- Env names only: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` + `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH`, `GEMINI_API_KEY`, `APP_ORIGIN`.
+### Task D code — DONE (Antigravity run)
+- Commit: dc3dd38, pushed. 24 files, +2794 / -43.
+- Stripe deleted: `src/app/api/payments/initiate/route.ts`, `src/app/api/webhooks/stripe/route.ts`, `src/lib/payments/config.ts`, `errors.ts`, `gateway.ts`, `service.ts`, `store.ts`, `stripe.ts`, `supabase-store.ts`, `supabase/migrations/202612140001_task_d_payments.sql`, `docs/Task-D-Payments-Unique-Questions.md`
+- package.json: removed `stripe`, added `@google/genai` (^3.9.0), lockfile updated.
+- 4 routes:
+  - POST `/api/payments/checkout` — `src/app/api/payments/checkout/route.ts`
+  - POST `/api/payments/verify` — `src/app/api/payments/verify/route.ts`
+  - POST `/api/webhooks/flutterwave` — `src/app/api/webhooks/flutterwave/route.ts`
+  - POST `/api/speaking/evaluate` — `src/app/api/speaking/evaluate/route.ts`
+- Libs: `supabase-admin.ts` (service_role / fallback SUPABASE_SECRET_KEY), `supabase-server.ts` (anon / publishable fallback), `payments-catalog.ts` (locked catalog), `speaking.ts` (prompt loader)
+- UI: `PaymentStatusBanner.tsx` (EXACT 9-state union: idle | verifying | completed | delayed | cancelled | failed | fraud_flagged | expired | late_payment. Polls verify every 3s, 60s delayed threshold, stops on terminal. failed != cancelled.), `FlutterwaveCheckout.tsx` (XAF MTN/Orange direct charge `^237[67]\d{8}$`, hosted fallback), `DashboardBillingSection.tsx`, `SpeakingEvaluator.tsx` (client UUID v4 attemptId, 202 45s retry, 409 new UUID, 402 Buy Credits)
+- Known deviation from verbatim (allowed, identical runtime): `verify/route.ts` — `batches[0].expires_at` -> `batches[0]?.expires_at ?? null` for `noUncheckedIndexedAccess`. RPCs/logic untouched.
 
-## 3. Supabase / DB Rules
+### Task D verification — Antigravity run
+- `npm run typecheck`: PASSED (exit 0)
+- `npm run build`: PASSED (exit 0, all routes compiled)
+- `npm test`: PASSED (27 test files, 269 tests)
+- Stripe grep: 0 matches in `src/`, `package.json`, `.env.example`, `docs/Task-D*`. 1 match in handoff only ("Stripe removed in v1.5.6, replaced by Flutterwave.")
 
-- **Project ref:** `xoopgiyjnbkptunbfmtn`
-- **SQL Editor only** for migrations. NEVER `supabase db push`.
-- Migrations additive only.
-- Do NOT commit: MP3s, `script1.txt`, `script2.txt`, `.env.local`, unrelated files.
-- Do NOT publish content without explicit owner approval.
-- Keep Task B, Task A, Writing Attempts, Task D work SEPARATE. Do not rewrite unrelated files.
+### Task D DB — DONE + VERIFIED 2026-12-15
+- Migration file: `supabase/migrations/20261215_task_d_v155_v156.sql`
+- Migration commit: 4f1acb0, pushed.
+- Fix commit: **333d63c, pushed 2026-12-15** — 9 insertions, 2 deletions. Fix: add `is_unique` to EXISTING `test_attempts` (was 42703 error), add missing `profiles` columns.
+- Verification in SQL Editor (all passed): 8 tables (payment_intents, credit_batches, credit_ledger, speaking_attempts, flutterwave_webhook_events, test_attempts, refund_requests, profile_creation_failures), 5 RPCs (fulfill_verified_payment, consume_speaking_credit, restore_evaluation_credit, expire_credit_batches, expire_pending_intents), `test_attempts.is_unique` exists.
+- Payment_intents: `flw_ref`, `flw_transaction_id` nullable + unique partial index, `ux_pending_intent`. Credit_ledger: UNIQUE (user_id, reference_id, reason). Speaking_attempts: attempt_id PK, processing_started_at. RPCs: EXECUTE service_role only.
 
-## 4. Workflow
+## DONE — Task D approved fixes commit 1cf0fcb (2026-12-15)
+- Commit: **1cf0fcb** — 7 files, +19 / -16. Approved fixes ONLY. Unrelated pre-existing working-tree changes left unstaged/untouched — do NOT commit them in this commit.
+- 1.1 webhook eventId: `let eventId: string | null = claimed?.id ?? null;` before `if (claimErr)`, `eventId = existing.id;` after `if (!existing)` guard, deleted old line 77 `const eventId = claimed?.id ?? null;`
+- 1.2 retry counter: verify-failure update changed from `{ processing_status: "failed", retry_count: 1 }` to `{ processing_status: "failed" }` — increment preserved.
+- 1.5 copy: replaced all `"Buy more, last longer — credits expire 12 months after purchase, buying more extends time."` with `"Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits."` in `payments-catalog.ts:39,49`, `loader.ts:31,41`, `SpeakingEvaluator.tsx:315-316`, `dashboard/page.tsx:119`, `dashboard/speaking/page.tsx:29-30`. Grep old tagline in `src/`: 0 matches. Prices/credits/logic unchanged.
+- 1.6 `.env.example`: `SUPABASE_SECRET_KEY=sb_secret_placeholder` -> `SUPABASE_SERVICE_ROLE_KEY=[SUPABASE_SERVICE_ROLE_KEY]`, `APP_URL` -> `APP_ORIGIN=http://localhost:3000` + comment `Production: APP_ORIGIN=https://ghostly-tcf.vercel.app (NO trailing slash)`, `FLW_SECRET_KEY=` -> `[FLW_SECRET_KEY]`, `FLW_WEBHOOK_SECRET_HASH=` -> `FLW_WEBHOOK_HASH=[FLW_WEBHOOK_HASH]`, `GEMINI_API_KEY=` -> `[GEMINI_API_KEY]`. Left `GEMINI_MODEL` + all routes unchanged.
+- NOT touched: 1.3 stale-claim, 1.4 expired/late_payment, evaluate/route.ts, RPCs, migration, prices, GEMINI_MODEL, lint files in 1.8.
+- Verification after fix: typecheck PASSED, build PASSED (incl. `/api/webhooks/flutterwave`), tests PASSED (27 files, 269 tests), eslint exit 1 still **7 errors / 2 warnings**, no new errors. Lint does NOT pass.
 
-- User runs commands in VS Code Copilot terminal.
-- **Two reviews must agree before lock.** Do not lock / commit until both reviews agree.
-- Keep edits scoped cleanly and verify build/lint/tests after changes.
+## DEEPSEEK REVIEW 2026-12-15 — COMPARISON + DECISIONS (do not re-litigate, apply decisions below)
+DeepSeek reviewed without editing files. Fix list only. My comparison:
 
-## 5. Completed — DO NOT RE-ASK
+| # | Finding | Verdict | Action |
+|---|---|---|---|
+| 1.1 | Webhook loses `eventId` on re-claim (flutterwave/route.ts:77 `const eventId = claimed?.id ?? null;`) — later updates skipped by `if (eventId)`, row stays `claimed` forever | AGREE — real blocker | APPROVED. Fix: `let eventId`, assign `eventId = existing.id` after `if (!existing)` guard, delete line 77. No RPC/logic change. |
+| 1.2 | Retry counter reset to 1 on verify failure (route.ts:100 `retry_count: 1`) — never reaches 3, retried forever | AGREE — real blocker | APPROVED. Fix: remove `, retry_count: 1` from that update, preserve increment from line 69. |
+| 1.3 | Stale `claimed` row has no recovery (route.ts:65 `processing_stale` 202 forever, comment says recovery will reclaim but no code does) | AGREE bug exists, HOLD on fix | DO NOT auto-fix. Needs spec decision: does webhook itself reclaim stale row in same request, or is there a worker? Confirm v1.5.5/v1.5.6 webhook recovery wording first. Document manual DB recovery until decided. |
+| 1.4 | `expired` early-return makes `late_payment` unreachable after `expire_pending_intents` (verify/route.ts:49) | AGREE analysis, HOLD on fix | DO NOT delete `"expired"` from line 49 (unpaid expired would fall through to Flutterwave verify and return `pending`). Needs spec decision: expired-wins vs late_payment-wins. Keep current behaviour, correct checklist/UI expectation until decided. |
+| 1.5 | Catalog tagline contradicts FIFO non-extension (payments-catalog.ts:39,49 "buying more extends time") | AGREE — copy only | APPROVED copy-only. Replace with: "Credits expire 12 months after purchase. New packs add a new batch and do not extend existing credits." Same copy duplicated in `src/lib/content/loader.ts:31,41`, `SpeakingEvaluator.tsx:315-316`, `dashboard/page.tsx:119`, `dashboard/speaking/page.tsx:29-30` — update copy strings only, same commit. |
+| 1.6 | `.env.example` uses keys routes do NOT read: `FLW_WEBHOOK_SECRET_HASH` vs `FLW_WEBHOOK_HASH`, `APP_URL` vs `APP_ORIGIN`, trailing-slash `APP_ORIGIN` -> `//dashboard` | AGREE — config blocker | APPROVED. Rename template to `FLW_WEBHOOK_HASH=[FLW_WEBHOOK_HASH]`, use `APP_ORIGIN=http://localhost:3000` in example, document prod as `APP_ORIGIN=https://ghostly-tcf.vercel.app` (NO trailing slash). Also fix placeholder mismatch: `FLW_SECRET_KEY=` / `GEMINI_API_KEY=` empty, `SUPABASE_SECRET_KEY=sb_secret_placeholder` — align template to documented placeholder names. |
+| 1.7 | Handoff lint exception stale; `evaluate/route.ts` has NO `any` — actual `let feedback: SpeakingFeedback | null = null;` at line 71, typed lines 63-70. Actual lint 7 errors / 2 warnings, none in evaluate | AGREE — my handoff was stale (Antigravity reported 8/2 + `any`, DeepSeek re-ran and got 7/2 + typed feedback) | CORRECTED in this handoff. Keep `evaluate/route.ts` unchanged. Do NOT claim lint passes. |
+| 1.8 | Pre-existing lint errors (7 errors / 2 warnings, none in Task D routes) | AGREE list is accurate | HOLD as separate commit, NOT in Task D fix commit. Fix later in own commit: import-content prefer-const, bulk-publish `module` -> `moduleName` (not SQL string), import `validItems: z.infer<typeof ItemSchema>[]`, ListeningRunner / WritingAttemptEditor set-state-in-effect (targeted disable or separate refactor), test file `Record<string, unknown>` / ignoreRestSiblings. Do NOT fold into Task D. |
+| 1.9 | `.env.example` `GEMINI_MODEL=gemini-3.5-flash-lite` vs route hardcoded `gemini-2.5-flash` (evaluate/route.ts:77), route never reads GEMINI_MODEL | AGREE drift exists | DOC ONLY. Do NOT edit route/model without approved spec change. Align `.env.example`/handoff note: route uses `gemini-2.5-flash`, or remove unused var from template. |
 
-- **Task B:** 007 + 008 applied, verified live, pushed. Bulk publish passed, verified live. Create/edit/publish/unpublish verified.
-- **Secrets rule doc:** `docs/DEEPSEEK-SECRETS-RULE.md`, committed `b2dae20`, pushed.
-- **Attempts pin:** committed `30ea2bb`, pushed.
-- **Task A:** Bucket `listening-audio` private, MP3 only, 5 MB max. 2 listening questions `q-list-01-01`, `q-list-01-02`. Migration 009 applied. MP3s uploaded, NOT committed. Listening questions published, playback verified. Committed `30c1690`, pushed.
-- **Writing Attempts:** Prompts in `writing_prompts`, NOT `questions`. Version `2026.12.07-starter` published. One attempt per prompt per version. Migration applied, committed `ce1fc0a`, pushed, live verified.
-- **Task D v1.5.6 Code Implementation (2026-12-15):**
-  - Stripe removed in v1.5.6, replaced by Flutterwave.
-  - `@google/genai` installed; legacy v1.4 files removed.
-  - `.env.example` updated with placeholders `[FLW_SECRET_KEY]`, `[FLW_WEBHOOK_HASH]`, `[GEMINI_API_KEY]`, `APP_ORIGIN=https://ghostly-tcf.vercel.app/`, `[SUPABASE_SERVICE_ROLE_KEY]`.
-  - Wired `src/lib/supabase-admin.ts` and `src/lib/supabase-server.ts` (server-only).
-  - Placed 4 routes:
-    - `src/app/api/payments/checkout/route.ts` (verbatim)
-    - `src/app/api/payments/verify/route.ts` (2-line `noUncheckedIndexedAccess` tweak: `batches[0]?.expires_at ?? null`)
-    - `src/app/api/webhooks/flutterwave/route.ts` (verbatim)
-    - `src/app/api/speaking/evaluate/route.ts` (verbatim)
-  - Wired UI:
-    - `src/lib/payments-catalog.ts` (locked prices)
-    - `src/components/payments/PaymentStatusBanner.tsx` (exact 9-state union, 3s polling on verify, 60s delayed threshold, stops on terminal states)
-    - `src/components/payments/FlutterwaveCheckout.tsx` (3 products, XAF/USD/EUR/CAD, XAF MTN/Orange direct charge + hosted checkout fallback)
-    - `src/components/speaking/SpeakingEvaluator.tsx` (client UUID v4 `attemptId`, 202 45s processing retry, 409 new UUID, 402 Buy Credits)
-    - Updated `src/app/page.tsx`, `src/app/(app)/dashboard/page.tsx`, `src/app/(app)/dashboard/speaking/page.tsx`, `src/app/(app)/dashboard/unique/page.tsx`, `src/lib/content/loader.ts`, `src/lib/attempts/supabase-store.ts` (`profiles.has_unique_bank`).
+### Lint — CORRECTED 2026-12-15 (supersedes Antigravity 8/2 + `any` claim)
+- Actual: `npx eslint . --no-color` -> exit 1, **7 errors, 2 warnings**, 1 autofixable. None in 4 Task D routes or `payments-catalog.ts`.
+- `evaluate/route.ts` is NOT a lint error. No `any` there. Keep unchanged.
+- Do NOT claim lint passes. Build passes, lint does not.
 
-## 6. CURRENT TASK — Task D v1.5.6 (Flutterwave + AI Speaking)
+### Env — CORRECTED
+- CORRECT webhook URL (Test Mode): `https://ghostly-tcf.vercel.app/api/webhooks/flutterwave` — NOT `/api/payments/webhook` (no such route).
+- `.env.example` currently WRONG on 2 keys (see 1.6 above). Fix template before telling anyone to copy from it.
+- CONFIRMED MISSING 2026-12-15: `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH`, `GEMINI_API_KEY`
+- Already set (per user): `SUPABASE_SERVICE_ROLE_KEY`, `APP_ORIGIN`
+- Still placeholders: `[BUSINESS_COUNTRY]`, `[SUPPORT_EMAIL]`
+- `APP_ORIGIN` must have NO trailing slash. `APP_ORIGIN=https://ghostly-tcf.vercel.app` (prod) / `http://localhost:3000` (local). Checkout does `${appOrigin}/dashboard` — trailing slash gives `//dashboard`.
 
-**Target Migration:** `supabase/migrations/20261215_task_d_v155_v156.sql` (NOT yet on disk — user must attach/place verbatim and apply via Supabase SQL Editor; do not regenerate).
-**Spec authority:** v1.5.5 + v1.5.6 Patch.
-**Locked Prices:**
-- `unique_bank_unlock`: XAF 8000 / USD 14 / EUR 13 / CAD 19 ("Lifetime, once unlocked.")
-- `ai_token_pack_5`: XAF 2500 / USD 5 / EUR 5 / CAD 7
-- `ai_token_pack_15`: XAF 6500 / USD 12 / EUR 11 / CAD 16 ("Buy more, last longer — credits expire 12 months after purchase, buying more extends time.")
+## OPEN — Task D fixes to apply
+- Approved fixes DONE in 1cf0fcb (see above). Do NOT re-apply.
+- Still HOLD: 1.3 stale-claim recovery, 1.4 expired/late_payment — need spec decision. 1.8 lint pre-existing — separate commit later. 1.9 GEMINI_MODEL — doc only.
 
-**Verified locally (2026-12-15):**
-- `npm run typecheck` passed.
-- `npm run build` passed.
-- `npm test` passed (27 files, 269 tests).
-- `npm run lint` ran (0 errors in new UI/payment components; 1 pre-existing/verbatim `no-explicit-any` error in `src/app/api/speaking/evaluate/route.ts` plus 7 pre-existing errors in unrelated files).
-- Grep check confirmed 0 matches in `src/`, `package.json`, `.env.example`, and `docs/Task-D*` (only the single removal line in this HANDOFF).
+## OPEN — Task D manual test-mode checklist (ADOPT DeepSeek corrected checklist, test mode only, in run order)
+- Step 0 Preflight: `.env.local` + Vercel have `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH` (not SECRET_HASH), `GEMINI_API_KEY`, `APP_ORIGIN` no trailing slash, Supabase keys. Flutterwave Test Mode webhook URL = `/api/webhooks/flutterwave`. Redeploy after env changes.
+- Step 1 Webhook auth negative: missing/wrong `verif-hash` -> 401, no new row, no state change.
+- Step 2 Checkout validation + locked prices: unauth 401, unknown product/currency 400, invalid XAF phone/network 400, already-unlocked Unique Bank 409, confirm locked amounts for all product x currency.
+- Step 3 XAF MTN pending -> Orange after 30s: pending + txRef + flwRef, `flw_transaction_id IS NULL`, expiry ~60min. Retry <30s -> same txRef, no new intent. Wait >=30s, retry Orange -> old marked `expired` + `completed_at`, new pending tx_ref, no 60-min lockout. Also test old-success -> `completed` on old txRef, `fraud_flagged` -> 402 no new intent.
+- Step 4 Hosted checkout (USD/EUR/CAD or XAF without phone) -> redirect -> verify -> completed. Banner idle -> verifying (poll verify every 3s) -> completed, stops. Delayed after 60s. Cancelled != failed. Verify fraud_flagged / expired / late_payment mapping — record observed vs simulated. See 1.4: late_payment only reachable before expire_pending_intents runs; do NOT mark late_payment pass until spec decided.
+- Step 5 Webhook 200/202 + fulfillment: valid -> 200 processed, no double credit. Repeat -> 200 duplicate, no extra credits. Rejected duplicate -> 200 duplicate_rejected. In-progress claimed <5min -> 202 processing. After 1.1/1.2 fix: failed retry_count <3 re-claimed to final state; after 3 failures -> 200 already_failed. Verify failure -> 500, failed + retry incremented. Intent not found / mismatch -> 200 rejected + reason. No row stuck in old `claimed`.
+- Step 6 Speaking evaluate: 0 credits -> 402 no_credits, no attempt, no consume. Buy pack -> credits. Second pack: old batch expires_at unchanged, new batch ~12mo, nextExpiry = earliest active (FIFO). Same attemptId + same prompt <45s while processing -> 202, no second consume. Same attemptId + different prompt -> 409, UI new UUID. Reuse failed attemptId -> 409. Replay completed -> 200 cached fromCache true, no consume. Success -> 200 feedback, attempt completed, credits -1, ledger row, audio not persisted. Forced failure -> 500 "Evaluation failed. Credit restored.", restore exactly 1, idempotent, attempt not completed. Validation: bad UUID / taskType / MIME / >8MB / missing -> 400.
+- Step 7 pg_cron: schedule `expire_credit_batches()` + `expire_pending_intents()` in SQL Editor only. Confirm in `cron.job`. Batch past expires_at -> expired, unused removed, cached updated, FIFO correct. Pending past expires_at -> expired. Then test payment-after-expiry, record expired vs late_payment, compare to 1.4 before marking pass.
+- Step 8 Final DB/assertions: 8 tables, 5 RPCs, is_unique, indexes (ux_pending_intent, ux_flw_transaction_id, credit_ledger unique), flw_transaction_id null until verification, RPC names/logic unchanged, evaluate unchanged (line 71 typed feedback), no `/api/payments/webhook` refs, webhook URL stays `/api/webhooks/flutterwave`.
 
-## 7. Decisions Log — DO NOT RE-LITIGATE
+## OPEN — Task D live mode
+- BLOCKED. Needs explicit owner approval. Do NOT enable live mode without it.
 
-- **Provider:** Flutterwave ONLY (XAF MTN/Orange direct charge `mobile_money_franco` + hosted checkout for XAF-no-phone and USD/EUR/CAD). Test mode only until explicit owner approval for live mode.
-- **Schema Option A:** `profiles` (`has_unique_bank`, `speaking_credits_cached`), `payment_intents` (`flw_ref`, `flw_transaction_id` NULL until verification, `ux_pending_intent`), `credit_batches`, `credit_ledger` (`UNIQUE (user_id, reference_id, reason)`), `speaking_attempts` (`attempt_id` PK generated by client), `flutterwave_webhook_events`, `refund_requests`, `profile_creation_failures`, `test_attempts`.
-- **Core Listening / Reading / Writing:** Stay FREE forever. No subscriptions.
-- **Refunds:** Full refunds only, provider-first via `refund_requests`.
+## NEXT after Task D
+- AI Speaking, then per PRD order.
+- Do NOT start AI Speaking until Task D approved fixes applied + manual checklist passes (except 1.3/1.4 spec decisions recorded).
 
-## 8. Still TODO (Next Steps)
-
-1. **Place & Apply Migration:** Obtain `supabase/migrations/20261215_task_d_v155_v156.sql` verbatim, place it at `supabase/migrations/20261215_task_d_v155_v156.sql`, and run it in Supabase SQL Editor (never `supabase db push`). Verify all tables and RPCs (`fulfill_verified_payment`, `consume_speaking_credit`, `restore_evaluation_credit`, `expire_credit_batches`, `expire_pending_intents`) with `GRANT TO service_role` only.
-2. **Environment Variables:** Add real keys manually in `.env.local` (for local testing) and Vercel dashboard (never paste in chat): `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH`, `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_ORIGIN`.
-3. **Test-Mode Manual Checklist (do NOT enable live mode):**
-   - XAF MTN pending -> switch to Orange after 30s (old expires, new created, no 60-min lockout)
-   - Hosted checkout -> verify completed
-   - Webhook duplicate -> 200; webhook in-progress duplicate -> 202; webhook bad signature -> 401
-   - Evaluate with same `attemptId` + different prompt -> 409; evaluate retry within 45s -> 202; evaluate fail -> credit restored
-   - Banner 9 states verified (`idle`, `verifying`, `completed`, `delayed`, `cancelled`, `failed`, `fraud_flagged`, `expired`, `late_payment`)
-4. **Scheduled Jobs (`pg_cron`):** Configure `pg_cron` in Supabase SQL Editor to schedule `expire_credit_batches()` (hourly) and `expire_pending_intents()` (plus webhook claim recovery).
-5. **Live Mode Approval:** Keep Flutterwave in test mode until explicit owner approval for live mode.
+## How to continue next session
+1. Read this file.
+2. Apply approved fixes only (1.1, 1.2, 1.5, 1.6) in one Task D fix commit. Do NOT apply 1.3/1.4 without spec decision. Do NOT bulk-fix 1.8 in same commit.
+3. Re-run typecheck + build + tests, confirm lint still 7/2 no new errors, push.
+4. Fix `.env.example` first, then set envs in `.env.local` + Vercel (test mode) + redeploy.
+5. Run manual checklist above, report pass/fail per item.
+6. Update this file at end of session.
